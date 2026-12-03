@@ -7,6 +7,7 @@
 - 一覧と地図は，店名とエリアが同じ記録を1つの店にまとめて表示する(保存の形は1回の訪問=1件のまま)．詳細画面の「また来た」で，店名・場所・タグを引き継いで記録できる
 - 写真は1件につき4枚まで(表紙が `photo`，2枚目以降が `more`)
 - お店の Instagram(`insta`)とホームページ(`web`)を保存できる．地図の位置検索で OpenStreetMap にリンクがあれば自動で入る
+- Instagram の自動入力: ホームページに載っているリンク(中継 `find-links`)、レシートやショップカードの印字(中継 `read-photo`)．空の欄にだけ入れる．中継の元は `recipe-app/supabase/functions/`
 - バックアップは「統計」画面の「書き出す」から
 - 地図は Leaflet と OpenStreetMap，住所検索は Nominatim(OpenStreetMap)を使う
 
