@@ -8,8 +8,10 @@
 - 写真は1件につき4枚まで(表紙が `photo`，2枚目以降が `more`)
 - お店の Instagram(`insta`)とホームページ(`web`)を保存できる．地図の位置検索で OpenStreetMap にリンクがあれば自動で入る
 - Instagram の自動入力: ホームページに載っているリンク(中継 `find-links`)、レシートやショップカードの印字(中継 `read-photo`)．空の欄にだけ入れる．中継の元は `recipe-app/supabase/functions/`
+- 編集画面の「近くのカフェから選ぶ」は，現在地のまわりを自分の記録と OpenStreetMap(Nominatim)から探す．現在地を送るのはボタンを押したときだけ
+- 初めて開くと使い方の説明が3枚出る(`cafe-note-intro` で表示済みを記録)．統計画面からもう一度見られる
 - バックアップは「統計」画面の「書き出す」から
-- 地図は Leaflet と OpenStreetMap，住所検索は Nominatim(OpenStreetMap)を使う
+- 地図は Leaflet と国土地理院の淡色地図(地理院タイル)，住所と近くのカフェの検索は Nominatim(OpenStreetMap)を使う
 
 ## クラウド同期
 - `sync.js` が Supabase と記録を同期する(メール+パスワードでログイン。レシピ帳と同じアカウント・同じプロジェクト)
