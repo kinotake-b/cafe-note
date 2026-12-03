@@ -30,9 +30,6 @@
   img { display: block; }
 
   .page { max-width: 640px; margin: 0 auto; padding: 0 16px 120px; }
-  .appsw { display: flex; gap: 4px; width: max-content; margin-top: 12px; padding: 3px; background: var(--soft); border-radius: 12px; }
-  .appsw a { display: grid; place-items: center; min-height: 36px; padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--sub); text-decoration: none; }
-  .appsw a[aria-current] { background: var(--bg); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .view { display: none; } .view.on { display: block; }
   .head { display: flex; justify-content: space-between; align-items: center; padding: 20px 0 8px; }
   h1 { font: 700 26px/1.3 var(--sans); margin: 0; }
@@ -124,6 +121,12 @@
   .photoin { width: 100%; aspect-ratio: 16/10; border-radius: 16px; background: var(--soft); display: grid; place-items: center; color: var(--sub); overflow: hidden; position: relative; }
   .photoin.empty { aspect-ratio: auto; height: 84px; }
   .photoin img { width: 100%; height: 100%; object-fit: cover; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pt { position: relative; aspect-ratio: 3/4; background: var(--soft); overflow: hidden; }
+  .pt > button { display: block; width: 100%; height: 100%; }
+  .pt img { width: 100%; height: 100%; object-fit: cover; }
+  .pt > button.px { position: absolute; top: 0; right: 0; width: 44px; height: 44px; font-size: 22px; line-height: 1; color: #fff; background: rgba(0,0,0,.55); }
+  .pt > span { position: absolute; left: 0; bottom: 0; padding: 0 8px; font-size: 12px; background: var(--ink); color: #fff; }
 
   /* 詳細 */
   .hero { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 16px; margin-top: 12px; }
@@ -139,7 +142,11 @@
   .visit .meta { display: block; font-size: 13px; color: var(--sub); }
 
   /* 地図 */
-  #map { height: calc(100vh - 220px); min-height: 320px; border-radius: 16px; overflow: hidden; margin-top: 8px; background: var(--soft); }
+  /* 地図の画面は、下のメニュー(高さ63px)を除いた範囲にぴったり収める */
+  #v-map.on { position: fixed; top: 0; left: 0; right: 0; bottom: calc(63px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #v-map.on > p { margin: 8px 0; }
+  /* z-index: 0 で、地図の中の重なり順を地図の中に閉じ込める(下のメニューや詳細画面にかぶさらないように) */
+  #map { flex: 1; min-height: 0; position: relative; z-index: 0; border-radius: 16px; overflow: hidden; margin-top: 8px; background: var(--soft); }
 
   /* 統計 */
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
@@ -155,19 +162,22 @@
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1f2423; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 100; width: max-content; max-width: 90%; }
 
   /* 形と文字: 角はほぼ四角、見出しは大きく太く、字間を詰める */
-  input, textarea, select, .btn, .chip, .seg, .seg button, .appsw, .appsw a, .tile, .photoin, #map, .toast, .tag { border-radius: 3px; }
+  input, textarea, select, .btn, .chip, .seg, .seg button, .tile, .photoin, #map, .toast, .tag { border-radius: 3px; }
   h1 { font-size: 32px; letter-spacing: -.02em; }
   h2.sec { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 40px 0 12px; padding: 0; border: 0; }
   details.fold > summary { font-weight: 700; }
   .btn { font-weight: 500; }
   .btn.line { box-shadow: inset 0 0 0 1px var(--ink); }
   .thumb { border-radius: 0; }
-  .appsw a[aria-current], .seg button.on { box-shadow: 0 1px 2px rgba(0,0,0,.14); }
   .fab { border-radius: 3px; }
   .tile { background: none; border-top: 2px solid var(--ink); border-radius: 0; padding: 10px 0 14px; }
   .tile b { font-size: 34px; font-weight: 500; letter-spacing: -.02em; }
   .bars .b i, .hbar .tr, .hbar .tr i, .tastebar .tr, .tastebar .tr i { border-radius: 0; }
   .hero { display: block; width: calc(100% + 32px); margin: 0 -16px; aspect-ratio: 4/5; border-radius: 0; }
+  .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; scrollbar-width: none; }
+  .gallery::-webkit-scrollbar { display: none; }
+  .gallery .hero { flex: 0 0 100%; width: 100%; margin: 0; scroll-snap-align: start; }
+  .gcount { text-align: right; margin-top: 4px; }
   nav.tabs { border-top: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 16px rgba(0,0,0,.1); }
   nav.tabs button { padding-top: 12px; }
   nav.tabs svg.i { stroke-width: 1.4; }
@@ -183,7 +193,6 @@
 </defs></svg>
 
 <div class="page">
-  <nav class="appsw" aria-label="アプリの切り替え"><a href="https://kinotake-b.github.io/cooking-recipe-note/">レシピ帳</a><a aria-current="page">カフェ帳</a></nav>
   <!-- 記録 -->
   <section class="view on" id="v-list">
     <div class="head"><h1>カフェ帳</h1><span class="sm" id="listCount"></span></div>
@@ -270,9 +279,10 @@
 
     </div>
 
-    <label class="f">写真</label>
-    <label class="photoin" id="photoBox"><span id="photoHint">タップして写真を選ぶ</span><input type="file" id="fPhoto" accept="image/*" hidden></label>
-    <div class="row"><button class="btn text" id="btnPhotoDel" hidden>写真を外す</button></div>
+    <label class="f">写真(4枚まで)</label>
+    <div id="photoList"></div>
+    <input type="file" id="fPhoto" accept="image/*" multiple hidden>
+    <div class="sm" id="photoNote" style="margin-top:6px"></div>
     <label class="f" id="fMemoLbl">メモ</label>
     <textarea id="fMemo" rows="4" placeholder="感想、また頼みたいもの、気づいたこと"></textarea>
 
@@ -287,6 +297,15 @@
     </div>
     <div class="sm" id="geoState" style="margin-top:6px"></div>
 
+    </details>
+
+    <details class="fold" id="linkSec"><summary>お店のリンク<span class="sm" id="linkSum"></span></summary>
+      <label class="f">Instagram</label>
+      <input id="fInsta" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@アカウント名、またはURLを貼る">
+      <label class="f">ホームページ</label>
+      <input id="fWeb" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="URLを貼る">
+      <div class="row"><button class="btn line small" type="button" data-find="instagram">Instagramを検索</button><button class="btn line small" type="button" data-find="公式サイト">HPを検索</button></div>
+      <div class="sm" style="margin-top:6px">検索で開いたページのURLをコピーして、上の欄に貼ります。地図の位置を探したときに、地図のデータにリンクがあれば自動で入ります。</div>
     </details>
 
     <div class="only-visited">
@@ -358,6 +377,7 @@
   }
   var toastTimer;
   function toast(msg) {
+    var old = document.querySelector('.toast'); if (old) old.remove();   // 前のお知らせが残って重ならないようにする
     var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.remove(); }, 2600);
   }
@@ -383,6 +403,25 @@
   function starsHtml(n) {
     var s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '<span class="off">★</span>';
     return '<span class="stars">' + s + '</span>';
+  }
+
+  /* ---------- お店のリンク ---------- */
+  /* 開いてよいのは http と https だけ。貼り付けた文字がそのままリンクになるため */
+  function webUrl(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t;
+    return /^https?:\/\/[^\s\/]+\.[^\s]+$/i.test(t) ? t : '';
+  }
+  /* 「@name」「name」「共有で出るURL」のどれでも、アカウントのURLにそろえる(後ろの追跡用の文字は落とす) */
+  function instaUrl(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    var m = t.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+    if (m) {
+      if (/^(p|reel|reels|stories|explore|tv)$/i.test(m[1])) return webUrl(t.split('?')[0]);
+      return 'https://www.instagram.com/' + m[1] + '/';
+    }
+    m = t.match(/^@?([A-Za-z0-9._]{1,30})$/);
+    return m ? 'https://www.instagram.com/' + m[1] + '/' : '';
   }
 
   /* ---------- お店のまとまり ---------- */
@@ -492,7 +531,9 @@
   function openDetail(id) {
     var it = find(id); if (!it) return; detailId = id;
     var h = '<div class="bar"><div class="in"><button class="btn text" data-d="close">‹ 戻る</button><span class="ttl"></span><button class="btn text" data-d="edit">編集</button></div></div><div class="page">';
-    if (it.photo) h += '<img class="hero" src="' + esc(it.photo) + '" alt="">';
+    var shots = photosOf(it);
+    if (shots.length === 1) h += '<img class="hero" src="' + esc(shots[0]) + '" alt="">';
+    else if (shots.length) h += '<div class="gallery">' + shots.map(function (u) { return '<img class="hero" src="' + esc(u) + '" alt="">'; }).join('') + '</div><div class="sm gcount">1 / ' + shots.length + '(横にスライド)</div>';
     h += '<div class="head" style="padding-bottom:0"><h1 style="font-size:24px">' + esc(it.name) + '</h1></div>';
     if (it.status === 'want') h += '<div class="sm">行きたいリスト</div>'; else h += '<div>' + starsHtml(it.rating || 0) + '</div>';
     var visits = it.status === 'want' ? [] : shopOf(it);
@@ -522,11 +563,16 @@
         return '<button class="visit" data-visit="' + esc(x.id) + '"' + (x === it ? ' aria-current="true"' : '') + '><span class="when">' + esc((x.date || '日付なし').replace(/-/g, '/')) + '</span>' + starsHtml(x.rating || 0) + (line ? '<span class="meta">' + line + '</span>' : '') + '</button>';
       }).join('');
     }
-    h += '<div class="row" style="margin-top:24px">';
+    var same = visits.length ? [it].concat(visits) : [it];
+    var ig = instaUrl(first(same, function (x) { return x.insta; })), web = webUrl(first(same, function (x) { return x.web; }));
+    if (ig || web) h += '<div class="row" style="margin-top:24px">' + (ig ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(ig) + '">Instagram</a>' : '') + (web ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(web) + '">ホームページ</a>' : '') + '</div>';
+    h += '<div class="row" style="margin-top:' + (ig || web ? 8 : 24) + 'px">';
     if (it.status === 'want') h += '<button class="btn primary" data-d="went">行った! 記録する</button>';
     h += '<a class="btn line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.name + ' ' + (it.area || '')) + '">地図アプリで開く</a></div>';
     h += '<div class="row"><button class="btn danger" data-d="del">この記録を削除</button></div></div>';
     var d = $('detail'); d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
+    var g = d.querySelector('.gallery');
+    if (g) g.addEventListener('scroll', function () { d.querySelector('.gcount').textContent = (Math.round(g.scrollLeft / g.clientWidth) + 1) + ' / ' + shots.length + '(横にスライド)'; }, { passive: true });
     document.body.style.overflow = 'hidden';
   }
   function closeDetail() { $('detail').hidden = true; document.body.style.overflow = ''; detailId = null; }
@@ -548,7 +594,7 @@
   /* ---------- 編集 ---------- */
   var ed = null; // 編集中の下書き
   function blank(status) {
-    return { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: status || 'visited', name: '', area: '', date: status === 'want' ? '' : today(), lat: null, lng: null, rating: 0, orders: [{ n: '', p: '' }], kind: '', drink: '', beans: '', roast: '', temp: '', taste: { acid: 0, bitter: 0, sweet: 0 }, tags: [], memo: '', photo: '', created: Date.now() };
+    return { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: status || 'visited', name: '', area: '', date: status === 'want' ? '' : today(), lat: null, lng: null, rating: 0, orders: [{ n: '', p: '' }], kind: '', drink: '', beans: '', roast: '', temp: '', taste: { acid: 0, bitter: 0, sweet: 0 }, tags: [], insta: '', web: '', memo: '', photo: '', more: [], created: Date.now() };
   }
   /* 同じ店の記録から、何度行っても変わらないこと(店名・場所・タグ)だけを写す */
   function copyShop(v) {
@@ -557,6 +603,8 @@
     var at = null; v.some(function (x) { if (x.lat != null) at = x; return !!at; });
     if (at) { ed.lat = at.lat; ed.lng = at.lng; }
     ed.tags = (first(v, function (x) { return x.tags && x.tags.length ? x.tags : null; }) || []).slice();
+    ed.insta = first(v, function (x) { return x.insta; });
+    ed.web = first(v, function (x) { return x.web; });
   }
   var shopPast = [];        // いま記録している店の、過去の記録
   function openEditor(id, toVisited, shop) {
@@ -573,6 +621,8 @@
     $('fName').value = ed.name; $('fArea').value = ed.area; $('fDate').value = ed.date || '';
     $('fDrink').value = ed.drink || ''; $('fBeans').value = ed.beans || ''; $('fRoast').value = ed.roast || ''; $('fTemp').value = ed.temp || '';
     $('fMemo').value = ed.memo || '';
+    $('fInsta').value = ed.insta || ''; $('fWeb').value = ed.web || '';
+    $('linkSec').open = false; drawLinks();
     $('receiptMsg').textContent = ''; $('coffeeMsg').textContent = ''; $('coffeePick').innerHTML = '';
     drinkAuto = !ed.drink || ed.drink === drinkFromOrders();
     $('shopNames').innerHTML = groupShops(items.filter(function (x) { return x.status !== 'want'; })).map(function (v) { return '<option value="' + esc(v[0].name) + '">'; }).join('');
@@ -594,14 +644,30 @@
   }
   $('fArea').addEventListener('input', drawPlace);
   $('fDate').addEventListener('change', drawPlace);
+  /* 畳んである「お店のリンク」の見出しに、入っているものを出す */
+  function drawLinks() {
+    var have = [$('fInsta').value.trim() ? 'Instagram' : '', $('fWeb').value.trim() ? 'ホームページ' : ''].filter(Boolean);
+    $('linkSum').textContent = have.length ? have.join('・') + 'あり' : 'Instagram・ホームページ';
+  }
+  $('fInsta').addEventListener('input', drawLinks);
+  $('fWeb').addEventListener('input', drawLinks);
+  $('linkSec').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-find]'); if (!b) return;
+    var q = [$('fName').value.trim(), $('fArea').value.trim()].filter(Boolean).join(' ');
+    if (!q) { toast('先に店名を入れてください'); return; }
+    window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' ' + b.dataset.find), '_blank', 'noopener');
+  });
+
   /* 新しい記録で、登録済みの店名を入れたら、場所とタグを引き継ぐ */
   $('fName').addEventListener('change', function () {
     if (!ed || !ed._isNew) return;
     var n = norm($('fName').value);
     var found = groupShops(items.filter(function (x) { return x.status !== 'want'; })).filter(function (v) { return norm(v[0].name) === n; });
     if (found.length !== 1 || $('fArea').value.trim() || ed.lat != null || ed.tags.length) return;
+    var typed = [$('fInsta').value, $('fWeb').value];
     copyShop(found[0]); shopPast = found[0];
     $('fName').value = ed.name; $('fArea').value = ed.area;
+    $('fInsta').value = typed[0] || ed.insta; $('fWeb').value = typed[1] || ed.web; drawLinks();
     drawTags(); drawGeo(); drawPast(); $('shopSec').open = ed.tags.length > 0;
     toast('前の記録から、場所とタグを入れました');
   });
@@ -633,7 +699,7 @@
   /* 編集画面を開いたときと比べて、何か変えたかを調べるための「いまの状態」 */
   var edSnap = '';
   function edState() {
-    return JSON.stringify([ed, ['fName', 'fArea', 'fDate', 'fDrink', 'fBeans', 'fRoast', 'fTemp', 'fMemo', 'tAcid', 'tBitter', 'tSweet'].map(function (id) { return $(id).value; })]);
+    return JSON.stringify([ed, ['fName', 'fArea', 'fDate', 'fDrink', 'fBeans', 'fRoast', 'fTemp', 'fMemo', 'fInsta', 'fWeb', 'tAcid', 'tBitter', 'tSweet'].map(function (id) { return $(id).value; })]);
   }
   function closeEditor() { $('editor').hidden = true; document.body.style.overflow = ''; ed = null; }
   function setStatus(s) {
@@ -801,27 +867,49 @@
     ed.kind = (ed.kind === b.dataset.kind) ? '' : b.dataset.kind; applyKind();
   });
 
-  /* 写真(縮小して保存) */
+  /* 写真(縮小して保存)。表紙は photo、2枚目以降は more に入れる。1枚だけの古い記録はそのまま読める */
+  var MAX_PHOTOS = 4;
+  function photosOf(it) { return (it.photo ? [it.photo] : []).concat(it.more || []); }
+  function setPhotos(list) { ed.photo = list[0] || ''; ed.more = list.slice(1); drawPhoto(); }
   function drawPhoto() {
-    $('photoBox').classList.toggle('empty', !ed.photo);
-    $('photoBox').innerHTML = ed.photo ? '<img src="' + ed.photo + '" alt="">' : '<span>タップして写真を選ぶ</span>';
-    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; inp.id = 'fPhoto';
-    inp.addEventListener('change', onPhoto); $('photoBox').appendChild(inp);
-    $('btnPhotoDel').hidden = !ed.photo;
+    var list = photosOf(ed);
+    $('photoList').innerHTML = !list.length ? '<button type="button" class="photoin empty" data-padd="1">タップして写真を選ぶ</button>' :
+      '<div class="photos">' + list.map(function (u, i) {
+        return '<div class="pt"><button type="button" data-pcover="' + i + '" aria-label="' + (i + 1) + '枚目を表紙にする"><img src="' + esc(u) + '" alt=""></button>' +
+          '<button type="button" class="px" data-pdel="' + i + '" aria-label="' + (i + 1) + '枚目を外す">×</button>' + (i === 0 ? '<span>表紙</span>' : '') + '</div>';
+      }).join('') + (list.length < MAX_PHOTOS ? '<button type="button" class="pt" data-padd="1">＋ 足す</button>' : '') + '</div>';
+    $('photoNote').textContent = list.length > 1 ? '写真を押すと、その写真が表紙になります。' : '';
   }
-  function onPhoto(e) {
-    var f = e.target.files && e.target.files[0]; if (!f) return;
-    var url = URL.createObjectURL(f), img = new Image();
-    img.onload = function () {
-      var max = 720, r = Math.min(1, max / Math.max(img.width, img.height));   // 容量を節約するため、少し小さめにして保存する
-      var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ed.photo = c.toDataURL('image/jpeg', 0.7); URL.revokeObjectURL(url); drawPhoto();
-    };
-    img.onerror = function () { URL.revokeObjectURL(url); toast('この写真は読み込めませんでした'); };
-    img.src = url;
+  $('photoList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var list = photosOf(ed);
+    if (b.dataset.padd) $('fPhoto').click();
+    else if (b.dataset.pdel != null) { list.splice(Number(b.dataset.pdel), 1); setPhotos(list); }
+    else if (Number(b.dataset.pcover) > 0) { list.unshift(list.splice(Number(b.dataset.pcover), 1)[0]); setPhotos(list); }
+  });
+  function shrinkPhoto(f) {
+    return new Promise(function (ok) {
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        var max = 720, r = Math.min(1, max / Math.max(img.width, img.height));   // 容量を節約するため、少し小さめにして保存する
+        var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); toast('読み込めない写真がありました'); ok(''); };
+      img.src = url;
+    });
   }
-  $('btnPhotoDel').addEventListener('click', function () { ed.photo = ''; drawPhoto(); });
+  $('fPhoto').addEventListener('change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
+    if (!files.length || !ed) return;
+    var draft = ed, room = MAX_PHOTOS - photosOf(ed).length;
+    if (files.length > room) toast('写真は4枚までです。先に選んだ' + room + '枚を入れます');
+    Promise.all(files.slice(0, room).map(shrinkPhoto)).then(function (urls) {
+      if (ed !== draft) return;   // 読み込み中に画面を閉じた場合は何もしない
+      setPhotos(photosOf(ed).concat(urls.filter(Boolean)).slice(0, MAX_PHOTOS));
+    });
+  });
 
   /* 位置 */
   function drawGeo() {
@@ -833,10 +921,20 @@
     var name = $('fName').value.trim(), area = $('fArea').value.trim();
     if (!name && !area) { toast('店名かエリアを入れてください'); return; }
     $('geoState').textContent = '探しています…';
-    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ja&q=' + encodeURIComponent(name + ' ' + area))
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&extratags=1&accept-language=ja&q=' + encodeURIComponent(name + ' ' + area))
       .then(function (r) { return r.json(); })
       .then(function (a) {
-        if (a && a[0]) { ed.lat = Number(a[0].lat); ed.lng = Number(a[0].lon); drawGeo(); toast('見つかりました: ' + String(a[0].display_name).slice(0, 30)); }
+        if (a && a[0]) {
+          ed.lat = Number(a[0].lat); ed.lng = Number(a[0].lon); drawGeo();
+          var x = a[0].extratags || {}, got = false;
+          if (name) {
+            var w = webUrl(x.website || x['contact:website']), g = instaUrl(x['contact:instagram']);
+            if (w && !$('fWeb').value.trim()) { $('fWeb').value = w; got = true; }
+            if (g && !$('fInsta').value.trim()) { $('fInsta').value = g; got = true; }
+            drawLinks();
+          }
+          toast('見つかりました: ' + String(a[0].display_name).slice(0, 30) + (got ? '(リンクも入れました)' : ''));
+        }
         else { // 店名で見つからなければエリアだけで再検索
           if (area && name) return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ja&q=' + encodeURIComponent(area))
             .then(function (r) { return r.json(); }).then(function (b) {
@@ -865,6 +963,10 @@
     ed.taste = { acid: Number($('tAcid').value), bitter: Number($('tBitter').value), sweet: Number($('tSweet').value) };
     if (ed.kind === 'milk') { ed.beans = ''; ed.roast = ''; ed.taste.acid = 0; }
     ed.memo = $('fMemo').value.trim();
+    var ig = $('fInsta').value.trim(), web = $('fWeb').value.trim();
+    if (ig && !instaUrl(ig)) { $('linkSec').open = true; toast('Instagramは、@アカウント名かURLを入れてください'); return; }
+    if (web && !webUrl(web)) { $('linkSec').open = true; toast('ホームページは、URLを入れてください'); return; }
+    ed.insta = instaUrl(ig); ed.web = webUrl(web);
     ed.orders = ed.orders.filter(function (o) { return String(o.n).trim() || Number(o.p); }).map(function (o) { return { n: String(o.n).trim(), p: Number(o.p) || 0 }; });
     if (ed.status === 'want') { ed.rating = 0; }
     var isNew = ed._isNew; delete ed._isNew;
@@ -1005,28 +1107,6 @@
     });
     Sync.mountUI($('syncBox'));
   }
-})();
-</script>
-<script>
-/* アプリの切り替え: ページを移動せず、もう一方のアプリを重ねて表示する。
-   ホーム画面に追加したアプリから別のページへ移ると、ブラウザの枠が出てしまうため。 */
-(function () {
-  var link = document.querySelector('.appsw a[href]'); if (!link) return;
-  var frame = null, embedded = window.parent !== window;
-  link.addEventListener('click', function (e) {
-    e.preventDefault();
-    if (embedded) { try { window.parent.postMessage({ appsw: 'back' }, location.origin); } catch (x) {} return; }
-    if (!frame) {
-      frame = document.createElement('iframe');
-      frame.title = link.textContent; frame.allow = 'geolocation'; frame.src = link.href;
-      frame.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#fff;z-index:1000';
-      document.body.appendChild(frame);
-    }
-    frame.hidden = false;
-  });
-  window.addEventListener('message', function (e) {
-    if (frame && e.source === frame.contentWindow && e.data && e.data.appsw === 'back') frame.hidden = true;
-  });
 })();
 </script>
 </body>
