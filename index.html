@@ -304,8 +304,13 @@
       <input id="fInsta" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@アカウント名、またはURLを貼る">
       <label class="f">ホームページ</label>
       <input id="fWeb" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="URLを貼る">
+      <div class="sm" id="linkMsg" style="margin-top:6px"></div>
+      <div class="chips" id="linkPick"></div>
+      <div class="row"><button class="btn line small" type="button" id="btnCardPhoto">ショップカードの写真から読む</button></div>
+      <input type="file" id="fCardFile" accept="image/*" hidden>
+      <div class="row"><button class="btn line small" type="button" id="btnSiteInsta">ホームページからInstagramを探す</button></div>
       <div class="row"><button class="btn line small" type="button" data-find="instagram">Instagramを検索</button><button class="btn line small" type="button" data-find="公式サイト">HPを検索</button></div>
-      <div class="sm" style="margin-top:6px">検索で開いたページのURLをコピーして、上の欄に貼ります。地図の位置を探したときに、地図のデータにリンクがあれば自動で入ります。</div>
+      <div class="sm" style="margin-top:6px">ホームページを入れると、そこに載っているInstagramを自動で探します。レシートの写真に印字されていれば、それも入ります。ショップカードの写真は Google の Gemini に送られます。</div>
     </details>
 
     <div class="only-visited">
@@ -622,7 +627,7 @@
     $('fDrink').value = ed.drink || ''; $('fBeans').value = ed.beans || ''; $('fRoast').value = ed.roast || ''; $('fTemp').value = ed.temp || '';
     $('fMemo').value = ed.memo || '';
     $('fInsta').value = ed.insta || ''; $('fWeb').value = ed.web || '';
-    $('linkSec').open = false; drawLinks();
+    $('linkSec').open = false; $('linkMsg').textContent = ''; $('linkPick').innerHTML = ''; drawLinks();
     $('receiptMsg').textContent = ''; $('coffeeMsg').textContent = ''; $('coffeePick').innerHTML = '';
     drinkAuto = !ed.drink || ed.drink === drinkFromOrders();
     $('shopNames').innerHTML = groupShops(items.filter(function (x) { return x.status !== 'want'; })).map(function (v) { return '<option value="' + esc(v[0].name) + '">'; }).join('');
@@ -656,6 +661,72 @@
     var q = [$('fName').value.trim(), $('fArea').value.trim()].filter(Boolean).join(' ');
     if (!q) { toast('先に店名を入れてください'); return; }
     window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' ' + b.dataset.find), '_blank', 'noopener');
+  });
+
+  /* ---------- リンクを自動で入れる ----------
+     店が自分で出している情報(ホームページに載っているリンク、カードやレシートの印字)だけを使う。空の欄にだけ入れる。 */
+  function linkSay(text, bad) { var m = $('linkMsg'); m.style.color = bad ? '#b3261e' : ''; m.textContent = text; }
+  function shortLink(u) { return u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); }
+  function putLinks(insta, web) {            // それぞれ候補の配列。1つなら入れ、複数なら選んでもらう
+    var done = [], picks = [];
+    [['fInsta', insta, 'Instagram'], ['fWeb', web, 'ホームページ']].forEach(function (p) {
+      if (!p[1].length || $(p[0]).value.trim()) return;
+      if (p[1].length === 1) { $(p[0]).value = p[1][0]; done.push(p[2] + '「' + shortLink(p[1][0]) + '」'); }
+      else p[1].forEach(function (u) { picks.push([p[0], u]); });
+    });
+    $('linkPick').innerHTML = picks.map(function (x) { return '<button type="button" class="chip" data-to="' + x[0] + '" data-url="' + esc(x[1]) + '">' + esc(shortLink(x[1])) + '</button>'; }).join('');
+    drawLinks();
+    return { done: done, picks: picks.length };
+  }
+  $('linkPick').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-url]'); if (!b) return;
+    $(b.dataset.to).value = b.dataset.url; $('linkPick').innerHTML = ''; drawLinks();
+    linkSay('入れました。保存してから、詳細画面のボタンで開いて確かめてください。');
+    if (b.dataset.to === 'fWeb') findFromSite(false);
+  });
+  function fnError(err, name) {
+    if (err.message === 'NOAUTH') return 'ログインが必要です。';
+    return err.message + (err.detail ? '(' + err.detail + ')' : '') + (err.net || err.status === 404 ? '。Supabase に中継の関数「' + name + '」を置いたか確かめてください。' : '');
+  }
+  function findFromSite(byButton) {
+    var web = webUrl($('fWeb').value);
+    if (!web) { if (byButton) linkSay('先にホームページのURLを入れてください。', true); return; }
+    if ($('fInsta').value.trim()) { if (byButton) linkSay('Instagramは入力済みです。探し直すときは、欄を空にしてください。'); return; }
+    if (!window.Sync || !Sync.isLoggedIn()) { if (byButton) linkSay('探すには、ログインが必要です(統計画面の「クラウド同期」)。', true); return; }
+    var draft = ed, asked = $('fWeb').value;
+    linkSay('ホームページを調べています…'); $('linkPick').innerHTML = '';
+    Sync.callFn('find-links', { url: web }).then(function (res) {
+      if (ed !== draft || $('fWeb').value !== asked) return;
+      var list = (res.instagram || []).map(instaUrl).filter(Boolean);
+      if (res.portal) { linkSay('グルメサイトやSNSのページは調べません。お店のホームページを入れてください。'); return; }
+      if (!list.length) { linkSay('このページには、Instagramのリンクが見つかりませんでした。'); return; }
+      var r = putLinks(list, []);
+      if (r.done.length) { linkSay('ホームページから入れました: ' + r.done.join('、')); toast('Instagramも見つかりました'); }
+      else if (r.picks) { $('linkSec').open = true; linkSay('ホームページにInstagramが複数ありました。この店のものを選んでください。'); }
+    }).catch(function (err) { if (ed === draft) linkSay('調べられませんでした: ' + fnError(err, 'find-links'), true); });
+  }
+  $('btnSiteInsta').addEventListener('click', function () { findFromSite(true); });
+  $('fWeb').addEventListener('change', function () { findFromSite(false); });
+  $('btnCardPhoto').addEventListener('click', function () {
+    if (!window.Sync || !Sync.isLoggedIn()) { linkSay('写真の読み取りには、ログインが必要です(統計画面の「クラウド同期」)。', true); return; }
+    $('fCardFile').click();
+  });
+  $('fCardFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    var draft = ed, btn = $('btnCardPhoto');
+    linkSay('読み取り中…(10秒ほどかかります)'); $('linkPick').innerHTML = ''; btn.disabled = true;
+    shrinkImage(f, 1800).then(function (image) { return Sync.callFn('read-photo', { kind: 'card', image: image, mime: 'image/jpeg' }); })
+      .then(function (res) {
+        if (ed !== draft) return;
+        var ig = (res.instagram || []).map(instaUrl).filter(Boolean), web = (res.website || []).map(webUrl).filter(Boolean);
+        if (!ig.length && !web.length) { linkSay('写真に、Instagramやホームページの文字が見つかりませんでした。'); return; }
+        var r = putLinks(ig, web);
+        linkSay(r.done.length ? '読み取りました: ' + r.done.join('、') + '。1文字違うこともあるので、保存後に開いて確かめてください。' : r.picks ? '複数見つかりました。入れるものを選んでください。' : '欄がすでに埋まっているので、変えていません。');
+        if (!ig.length) findFromSite(false);
+      })
+      .catch(function (err) { if (ed === draft) linkSay('読み取れませんでした: ' + (/kind/.test(err.message) ? 'Supabase の「read-photo」を新しい内容に更新してください。' : fnError(err, 'read-photo')), true); })
+      .then(function () { btn.disabled = false; });
   });
 
   /* 新しい記録で、登録済みの店名を入れたら、場所とタグを引き継ぐ */
@@ -794,6 +865,9 @@
         }
         if (res.date && ed.status !== 'want') $('fDate').value = res.date;
         drawOrders(); syncDrink(); drawPlace();
+        var got = putLinks([instaUrl(res.instagram)].filter(Boolean), [webUrl(res.website)].filter(Boolean));
+        if (got.done.length) { linkSay('レシートの印字から入れました: ' + got.done.join('、')); toast('お店のリンクも入れました'); }
+        if (res.website && !res.instagram) findFromSite(false);
         var sum = list.reduce(function (s, i) { return s + i.price; }, 0), off = res.total && sum !== res.total;
         msg.style.color = off ? 'var(--accent)' : '';
         msg.textContent = storeNote + (off ? '品名の合計(' + sum + '円)が、レシートの合計(' + res.total + '円)と合いません。読み違いがないか確かめてください。' : '読み取りました。内容を確かめてから保存してください。');
@@ -932,6 +1006,7 @@
             if (w && !$('fWeb').value.trim()) { $('fWeb').value = w; got = true; }
             if (g && !$('fInsta').value.trim()) { $('fInsta').value = g; got = true; }
             drawLinks();
+            if (got) findFromSite(false);
           }
           toast('見つかりました: ' + String(a[0].display_name).slice(0, 30) + (got ? '(リンクも入れました)' : ''));
         }
