@@ -377,7 +377,7 @@
     <input id="fName" list="shopNames" placeholder="例: ○○珈琲店" autocomplete="off">
     <datalist id="shopNames"></datalist>
     <div style="margin-top:8px"><button type="button" class="btn line small" id="btnNear">近くのカフェから選ぶ</button></div>
-    <div class="sm" style="margin-top:6px">押したときだけ、現在地の周りの範囲を地図サービス(OpenStreetMap)に送ります。</div>
+    <div class="sm" style="margin-top:6px">押したときから選ぶまで、現在地の周りの範囲と、店名の欄に入れた文字を、地図サービス(OpenStreetMap)に送ります。</div>
     <div class="sm" id="nearMsg" style="margin-top:6px"></div>
     <div id="nearList"></div>
 
@@ -952,6 +952,11 @@
      現在地を送るのは、ボタンを押したときだけ。 */
   var nearItems = [], nearPut = null;   // nearPut: 自動で入れた内容。別の店を選び直したときに入れ替える
   var nearSeq = 0;                      // 検索の通し番号。古い検索の結果が後から画面に出ないようにする
+  var nearHere = null, nearMine = [], nearOsm = [], nearText = [], nearDone = false, nearTimer = 0, nearTextSeq = 0;   // 候補を出している間だけ持つ
+  /* チェーン店は後ろに回す(スペシャルティの店を先に出すため)。専門店が多いチェーンは回さない */
+  var CHAIN_RE = /スターバックス|starbucks|ドトール|doutor|タリーズ|tully|コメダ|komeda|サンマルク|エクセルシオール|excelsior|ベローチェ|veloce|カフェ・?ド・?クリエ|プロント|pronto|マクドナルド|mcdonald|ミスタードーナツ|ルノアール|上島珈琲|星乃珈琲|椿屋|珈琲館|ガスト|サイゼリヤ|ロイヤルホスト|ジョナサン|デニーズ|ファミリーマート|ローソン|セブン.?イレブン|モスバーガー|ケンタッキー|ドンキホーテ/i;
+  var SPECIAL_RE = /ブルーボトル|blue ?bottle|アラビカ|arabica|猿田彦|sarutahiko|フグレン|fuglen|verve|glitch|グリッチ/i;
+  function isChain(c) { return !c.shop && (CHAIN_RE.test(c.name) || (c.chain && !SPECIAL_RE.test(c.name))); }
   function meters(a, b) {
     var k = Math.PI / 180, x = (b.lng - a.lng) * k * Math.cos((a.lat + b.lat) / 2 * k), y = (b.lat - a.lat) * k;
     return Math.sqrt(x * x + y * y) * 6371000;
@@ -963,21 +968,25 @@
       return at ? { shop: v, name: v[0].name, area: first(v, function (x) { return x.area; }), lat: at.lat, lng: at.lng, dist: meters(here, at) } : null;
     }).filter(function (c) { return c && c.dist <= 1000; });
   }
-  function osmNear(here, r) {
-    var dy = r / 111320, dx = r / (111320 * Math.cos(here.lat * Math.PI / 180));
-    var box = [here.lng - dx, here.lat + dy, here.lng + dx, here.lat - dy].map(function (n) { return n.toFixed(4); }).join(',');
-    return fetch('https://nominatim.openstreetmap.org/search?format=json&q=%5Bcafe%5D&bounded=1&limit=40&extratags=1&addressdetails=1&accept-language=ja&viewbox=' + box)
-      .then(function (res) { if (!res.ok) throw new Error('osm'); return res.json(); })
-      .then(function (a) {
-        return a.filter(function (x) { return x.name; }).map(function (x) {
-          var t = x.extratags || {}, ad = x.address || {}, branch = t['branch:ja'] || t.branch || '';
-          var c = { name: branch && x.name.indexOf(branch) < 0 ? x.name + ' ' + branch : x.name, base: x.name, chain: !!(branch || t.brand || t['brand:wikidata']),
-            area: ad.quarter || ad.suburb || ad.neighbourhood || '', lat: Number(x.lat), lng: Number(x.lon),
-            web: webUrl(t.website || t['contact:website']), insta: instaUrl(t['contact:instagram']) };
-          c.dist = meters(here, c); return c;
-        }).filter(function (c) { return c.dist <= 1000; });
-      });
+  function mapOsm(a, here, max) {
+    return a.filter(function (x) { return x.name; }).map(function (x) {
+      var t = x.extratags || {}, ad = x.address || {}, branch = t['branch:ja'] || t.branch || '';
+      var c = { name: branch && x.name.indexOf(branch) < 0 ? x.name + ' ' + branch : x.name, base: x.name, chain: !!(branch || t.brand || t['brand:wikidata']),
+        area: ad.quarter || ad.suburb || ad.neighbourhood || '', lat: Number(x.lat), lng: Number(x.lon),
+        web: webUrl(t.website || t['contact:website']), insta: instaUrl(t['contact:instagram']) };
+      c.dist = meters(here, c); return c;
+    }).filter(function (c) { return c.dist <= max; });
   }
+  function boxOf(here, r) {
+    var dy = r / 111320, dx = r / (111320 * Math.cos(here.lat * Math.PI / 180));
+    return [here.lng - dx, here.lat + dy, here.lng + dx, here.lat - dy].map(function (n) { return n.toFixed(4); }).join(',');
+  }
+  function osmGet(q, here, r, limit) {
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&bounded=1&limit=' + limit + '&extratags=1&addressdetails=1&accept-language=ja&viewbox=' + boxOf(here, r))
+      .then(function (res) { if (!res.ok) throw new Error('osm'); return res.json(); })
+      .then(function (a) { return mapOsm(a, here, r); });
+  }
+  function osmNear(here, r) { return osmGet('[cafe]', here, r, 40); }
   /* 地図の候補が自分の記録と同じ店なら、自分の店名とエリアにそろえる(1軒が2軒に分かれないように)。
      位置を保存した記録は300m以内で名前の先頭が同じもの。位置のない記録は、チェーン店でなく名前がぴったり同じもの */
   function asMine(c) {
@@ -990,20 +999,39 @@
     var v = found[0];
     return { name: v[0].name, area: first(v, function (x) { return x.area; }) || c.area, lat: c.lat, lng: c.lng, dist: c.dist, web: c.web, insta: c.insta, shop: v };
   }
-  function drawNear(mine, others) {
-    var seen = mine.map(function (m) { return m.shop[0].id; });
-    var rest = others.map(asMine).filter(function (c) {
-      if (!c.shop) return true;
-      if (seen.indexOf(c.shop[0].id) >= 0) return false;
-      seen.push(c.shop[0].id); return true;
+  /* 候補の一覧。店名の欄に文字があれば、合う店だけにする。チェーン店は後ろ、同じ中では近い順 */
+  function drawNear() {
+    var q = norm($('fName').value), seen = nearMine.map(function (m) { return m.shop[0].id; }), keys = {};
+    var rest = nearOsm.concat(nearText).map(asMine).filter(function (c) {
+      if (c.shop) { if (seen.indexOf(c.shop[0].id) >= 0) return false; seen.push(c.shop[0].id); return true; }
+      var k = norm(c.name) + Math.round(c.lat * 2000) + Math.round(c.lng * 2000);
+      if (keys[k]) return false; keys[k] = 1; return true;
     });
-    nearItems = mine.concat(rest).sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
+    var all = nearMine.concat(rest);
+    if (q) all = all.filter(function (c) { return norm(c.name).indexOf(q) >= 0 || (c.base && norm(c.base).indexOf(q) >= 0); });
+    nearItems = all.sort(function (a, b) { return (isChain(a) - isChain(b)) || a.dist - b.dist; }).slice(0, 15);
+    var typed = $('fName').value.trim();
     $('nearList').innerHTML = nearItems.map(function (c, i) {
-      var meta = [farText(c.dist), c.area, c.shop ? '記録' + c.shop.length + '回' : ''].filter(Boolean).join(' ・ ');
+      var meta = [farText(c.dist), c.area, c.shop ? '記録' + c.shop.length + '回' : '', isChain(c) ? 'チェーン' : ''].filter(Boolean).join(' ・ ');
       return '<button type="button" class="visit" data-near="' + i + '"><span class="when">' + esc(c.name) + '</span><span class="meta">' + esc(meta) + '</span></button>';
-    }).join('');
+    }).join('') + (typed ? '<button type="button" class="visit" data-near="here"><span class="when">「' + esc(typed) + '」がない: いまの場所を、この店の場所にする</span><span class="meta">店の中にいるときに使えます</span></button>' : '');
+    if (nearDone) $('nearMsg').textContent = nearItems.length ? '個人店を先に、近い順で出しています。ない店は、店名を手で入力してください。(地図データ © OpenStreetMap)' : (typed ? '「' + typed + '」に合う店は、近くで見つかっていません。' : '1km以内に見つかりませんでした。店名を手で入力してください。');
   }
-  function resetNear() { nearSeq++; nearItems = []; nearPut = null; $('nearList').innerHTML = ''; $('nearMsg').textContent = ''; $('btnNear').disabled = false; }
+  /* 店名の欄に入れた文字で、近くの店を探し直す(地図に載っているのに、一覧の上位に出ていない店のため) */
+  function textNear() {
+    var t = $('fName').value.trim(), my = ++nearTextSeq, draft = ed, here = nearHere;
+    if (!here || norm(t).length < 2) { nearText = []; return Promise.resolve(); }
+    return osmGet(t, here, 3000, 10).then(function (a) {
+      if (my !== nearTextSeq || ed !== draft || nearHere !== here) return;
+      nearText = a; drawNear();
+    }).catch(function () {});
+  }
+  $('fName').addEventListener('input', function () {
+    if (!nearHere || !ed) return;
+    nearText = []; drawNear();
+    clearTimeout(nearTimer); nearTimer = setTimeout(textNear, 1000);   // 打ち終わってから、1秒あけて送る
+  });
+  function resetNear() { nearSeq++; nearTextSeq++; clearTimeout(nearTimer); nearHere = null; nearMine = []; nearOsm = []; nearText = []; nearDone = false; nearItems = []; nearPut = null; $('nearList').innerHTML = ''; $('nearMsg').textContent = ''; $('btnNear').disabled = false; }
   $('btnNear').addEventListener('click', function () {
     if (!navigator.geolocation) { $('nearMsg').textContent = 'この端末では現在地を使えません。'; return; }
     var draft = ed, btn = $('btnNear'), seq = ++nearSeq;
@@ -1011,20 +1039,21 @@
     btn.disabled = true; $('nearList').innerHTML = ''; $('nearMsg').textContent = '現在地を調べています…';
     navigator.geolocation.getCurrentPosition(function (p) {
       if (stale()) return;
-      var here = { lat: p.coords.latitude, lng: p.coords.longitude }, mine = myShopsNear(here);
-      drawNear(mine, []); $('nearMsg').textContent = '近くのカフェを探しています…';
+      var here = { lat: p.coords.latitude, lng: p.coords.longitude };
+      nearHere = here; nearMine = myShopsNear(here); nearOsm = []; nearText = []; nearDone = false;
+      drawNear(); $('nearMsg').textContent = '近くのカフェを探しています…';
       osmNear(here, 300).then(function (a) {
-        if (a.length >= 5) return a;
+        if (a.filter(function (c) { return !isChain(c); }).length >= 5) return a;   // 個人店が少ないときだけ範囲を広げる
         return new Promise(function (ok) { setTimeout(ok, 1100); }).then(function () {   // 少ないときだけ範囲を広げる(間を1秒以上あける)
           if (stale()) return a;
           return osmNear(here, 1000).catch(function () { return a; });                   // 広げた検索に失敗したら、最初の結果を出す
         });
       }).then(function (a) {
         if (stale()) return;
-        drawNear(mine, a);
-        $('nearMsg').textContent = nearItems.length ? '近い順です。ない店は、店名を手で入力してください。(地図データ © OpenStreetMap)' : '1km以内に見つかりませんでした。店名を手で入力してください。';
+        nearOsm = a; nearDone = true; drawNear();
+        if ($('fName').value.trim()) setTimeout(function () { if (!stale()) textNear(); }, 1100);   // 先に店名を入れていたら、その文字でも探す
       }).catch(function () {
-        if (!stale()) $('nearMsg').textContent = mine.length ? '地図の検索につながりませんでした。自分の記録だけ表示しています。' : '地図の検索につながりませんでした。少し待って、もう一度押してください。';
+        if (!stale()) $('nearMsg').textContent = nearMine.length ? '地図の検索につながりませんでした。自分の記録だけ表示しています。' : '地図の検索につながりませんでした。少し待って、もう一度押してください。';
       }).then(function () { if (!stale()) btn.disabled = false; });
     }, function () {
       if (stale()) return;
@@ -1033,8 +1062,15 @@
   });
   $('nearList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-near]'); if (!b) return;
-    var c = nearItems[Number(b.dataset.near)], renamed = $('fName').value.trim() && norm($('fName').value) !== norm(c.name);
-    nearSeq++; $('btnNear').disabled = false;   // 検索の途中で選んだら、残りの結果は出さない
+    if (b.dataset.near === 'here') {   // 地図にない店: いまの位置を、入力した店名の場所にする
+      var typed = $('fName').value.trim(); if (!typed || !nearHere) return;
+      ed.lat = nearHere.lat; ed.lng = nearHere.lng; var spot = nearHere;
+      resetNear(); drawGeo(); $('nearMsg').textContent = '「' + typed + '」の場所に、いまいる位置を入れました。(' + spot.lat.toFixed(4) + ', ' + spot.lng.toFixed(4) + ')';
+      return;
+    }
+    var c = nearItems[Number(b.dataset.near)]; if (!c) return;
+    var renamed = $('fName').value.trim() && norm($('fName').value) !== norm(c.name);
+    nearSeq++; nearTextSeq++; clearTimeout(nearTimer); nearHere = null; $('btnNear').disabled = false;   // 検索の途中で選んだら、残りの結果は出さない
     $('linkPick').innerHTML = ''; $('linkMsg').textContent = '';
     if (nearPut) {   // 前の候補から入れた内容は、手で直していなければ消す
       ['fArea', 'fInsta', 'fWeb'].forEach(function (id) { if ($(id).value === nearPut[id]) $(id).value = ''; });
