@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cafe Note">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex">
-<meta name="description" content="行ったカフェと行きたいカフェを、味や値段といっしょに残す個人用カフェ帳">
-<title>カフェ帳</title>
+<meta name="description" content="行ったカフェと行きたいカフェを、味や値段といっしょに残す個人用のカフェ記録アプリ">
+<title>Cafe Note</title>
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -226,7 +230,7 @@
 <div class="page">
   <!-- 記録 -->
   <section class="view on" id="v-list">
-    <div class="head"><h1>カフェ帳</h1><span class="sm" id="listCount"></span></div>
+    <div class="head"><h1>Cafe Note</h1><span class="sm" id="listCount"></span></div>
     <input id="q" type="search" placeholder="店名・エリア・飲み物・メモで探す">
     <div class="filters">
       <select id="fRate"><option value="0">評価: すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
@@ -420,7 +424,7 @@
     </details>
 
     <details class="fold" id="linkSec"><summary>お店のリンク<span class="sm" id="linkSum"></span></summary>
-      <div class="sm">1. 検索して、お店のページを開く<br>2. 画面のアドレスを長押しして、コピー<br>3. カフェ帳に戻って(検索の画面を閉じるか、タブの一覧から選ぶ)「リンクを貼る」</div>
+      <div class="sm">1. 検索して、お店のページを開く<br>2. 画面のアドレスを長押しして、コピー<br>3. Cafe Note に戻って(検索の画面を閉じるか、タブの一覧から選ぶ)「リンクを貼る」</div>
       <div class="row"><button class="btn line small" type="button" data-find="instagram">Instagramを検索</button><button class="btn primary small" type="button" id="btnPaste">リンクを貼る</button></div>
       <div class="sm" id="linkMsg" style="margin-top:6px"></div>
       <div class="chips" id="linkPick"></div>
