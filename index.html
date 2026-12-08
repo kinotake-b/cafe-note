@@ -30,6 +30,12 @@
   input, textarea, select { width: 100%; font: inherit; color: var(--ink); background: var(--soft); border: 1px solid transparent; border-radius: 12px; padding: 10px 14px; min-height: 46px; }
   textarea { resize: vertical; line-height: 1.7; }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+  /* 1行の入力欄の右端の×。欄が空(例文が出ている)ときは隠す */
+  .clearwrap { position: relative; min-width: 0; }
+  .clearwrap input:not(:placeholder-shown) { padding-right: 44px; }
+  .clearwrap input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+  .clearwrap button { position: absolute; top: 0; bottom: 0; right: 0; width: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--sub); cursor: pointer; }
+  .clearwrap input:placeholder-shown + button { display: none; }
   ::placeholder { color: #a5a19f; }
   img { display: block; }
 
@@ -195,6 +201,10 @@
   .more > summary::-webkit-details-marker { display: none; }
   .pin-name { font-size: 12px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,.92); border: 0; box-shadow: none; padding: 1px 6px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
   .pin-name::before { display: none; }
+  /* 下地の地図を描き終わるまでの目印。店の丸を隠さないように上に置き、地図の操作もさえぎらない */
+  .maploading { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; pointer-events: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 6px 12px; background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 13px; color: var(--ink); }
+  .maploading i { width: 14px; height: 14px; border: 2px solid #d6d4d2; border-top-color: var(--ink); border-radius: 50%; animation: maploading .8s linear infinite; }
+  @keyframes maploading { to { transform: rotate(360deg); } }
   #map.far .pin-name { display: none; }   /* 引いた地図では店名が重なるので隠す */
   .prev { background: var(--soft); padding: 8px 12px; margin-top: 8px; }
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1f2423; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 100; width: max-content; max-width: 90%; }
@@ -1510,11 +1520,18 @@
     L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { minZoom: 5, maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(m);
   }
   function addBaseMap(m) {
-    var gl = null, done = false, timer = null;
+    var gl = null, done = false, timer = null, note = null;
+    var noteTimer = setTimeout(function () {   // 1秒以内に描けるときは出さない(ちらつくだけなので)
+      note = document.createElement('div');
+      note.className = 'maploading'; note.setAttribute('role', 'status');
+      note.innerHTML = '<i aria-hidden="true"></i>地図を読み込み中';
+      $('map').appendChild(note);
+    }, 1000);
+    function finish() { done = true; clearTimeout(timer); clearTimeout(noteTimer); if (note) note.remove(); }
     function link(url, text) { return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>'; }
     function fallback() {
       if (done) return;
-      done = true; clearTimeout(timer);
+      finish();
       if (gl) { try { m.removeLayer(gl); } catch (e) { /* 描けていない部品は外せないことがある */ } }
       addGsi(m);
     }
@@ -1527,7 +1544,7 @@
       .then(function (st) {
         if (done) return;
         gl = L.maplibreGL({ style: tuneStyle(st), attribution: link('https://openfreemap.org', 'OpenFreeMap') + ' ' + link('https://openmaptiles.org', '© OpenMapTiles') + ' ' + link('https://www.openstreetmap.org/copyright', '© OpenStreetMap') }).addTo(m);
-        gl.getMaplibreMap().once('load', function () { done = true; clearTimeout(timer); });
+        gl.getMaplibreMap().once('load', finish);
       })
       .catch(fallback);
   }
@@ -1682,6 +1699,24 @@
   }
   $('bFilter').addEventListener('change', renderBeans);
   $('bq').addEventListener('input', renderBeans);
+
+  /* ×で1行の欄を空にする。メモ(長文)・日付・注文の行には付けない */
+  ['q', 'bq', 'fName', 'fArea', 'fInsta', 'fWeb', 'fDrink', 'fBeans', 'newTag', 'bBean', 'bRoastery', 'bOrigin', 'bVariety', 'bProcess', 'bShop', 'bGrams', 'bPrice'].forEach(function (id) {
+    var input = $(id), wrap = document.createElement('div'), btn = document.createElement('button');
+    wrap.className = 'clearwrap';
+    input.parentNode.insertBefore(wrap, input);
+    btn.type = 'button';
+    btn.setAttribute('aria-label', '入力を消す');
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    wrap.appendChild(input); wrap.appendChild(btn);
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });   // 押してもキーボードを閉じない
+    btn.addEventListener('click', function () {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));    // 検索の絞り込みなども、手で消したときと同じに動かす
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.focus();
+    });
+  });
 
   /* 豆の詳細 */
   var bdetailId = null, beanBack = null;   // beanBack: 店の画面から豆へ来たときの、戻り先の店
