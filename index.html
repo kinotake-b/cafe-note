@@ -71,6 +71,10 @@
   .card .price { font-size: 13px; color: var(--accent); font-weight: 600; }
   .stars { color: var(--accent); letter-spacing: 1px; font-size: 15px; }
   .stars .off { color: #d6d4d2; }
+  /* 平均の星: 灰色の星の上に、黒い星を左から端数の幅だけ重ねる */
+  .stars .part { position: relative; display: inline-block; }
+  .stars .part i { position: absolute; left: 0; top: 0; overflow: hidden; font-style: normal; color: var(--accent); }
+  .avgnum { margin-left: 6px; font-weight: 700; }
   .empty { text-align: center; color: var(--sub); padding: 48px 16px; }
   .empty p { text-wrap: balance; margin: 0; }
   .empty .btn { margin-top: 16px; }
@@ -83,6 +87,7 @@
   .tc .stars { display: block; margin-top: 6px; }
   .tc .meta { display: block; font-size: 13px; color: var(--sub); line-height: 1.5; }
   .tc .avg { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; }
+  .tc .avg .stars { display: inline; margin: 0; }
   .vrec h2.sec { display: flex; justify-content: space-between; align-items: center; }
   .vrec .hero { aspect-ratio: 16/9; } .vrec .gallery .hero { aspect-ratio: 16/9; }
 
@@ -156,8 +161,8 @@
   /* 地図の画面は、下のメニュー(高さ63px)を除いた範囲にぴったり収める */
   #v-map.on { position: fixed; top: 0; left: 0; right: 0; bottom: calc(63px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
   #v-map.on > p { margin: 8px 0; }
-  /* 下地の地図は灰色に薄くして、店の丸だけがはっきり見えるようにする */
-  #map .leaflet-tile-pane { filter: grayscale(1); opacity: .65; }
+  /* 予備の地図(国土地理院)に切り替わったときは、灰色に薄くして店の丸を目立たせる */
+  #map.gsi .leaflet-tile-pane { filter: grayscale(1); opacity: .65; }
   /* z-index: 0 で、地図の中の重なり順を地図の中に閉じ込める(下のメニューや詳細画面にかぶさらないように) */
   #map { flex: 1; min-height: 0; position: relative; z-index: 0; border-radius: 16px; overflow: hidden; margin-top: 8px; background: var(--soft); }
 
@@ -260,7 +265,7 @@
   <section class="view" id="v-map">
     <div class="head"><h1>地図</h1><span class="sm" id="mapNote"></span></div>
     <div id="map"></div>
-    <p class="sm">黒の丸=行った店、灰色の丸=行きたい店。位置は、記録画面の「近くのカフェから選ぶ」か「場所と日付」で入ります。</p>
+    <p class="sm">黒の丸=行った店、白抜きの大きい丸=行きたい店。位置は、記録画面の「近くのカフェから選ぶ」か「場所と日付」で入ります。</p>
   </section>
 
   <!-- 統計 -->
@@ -555,8 +560,11 @@
     return set;
   }
   function starsHtml(n) {
-    var s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '<span class="off">★</span>';
-    return '<span class="stars">' + s + '</span>';
+    var s = ''; for (var i = 1; i <= 5; i++) {
+      var f = Math.round(Math.max(0, Math.min(1, n - (i - 1))) * 100);   // この星を何%塗るか
+      s += f === 100 ? '★' : f === 0 ? '<span class="off">★</span>' : '<span class="part"><span class="off">★</span><i style="width:' + f + '%" aria-hidden="true">★</i></span>';
+    }
+    return '<span class="stars" role="img" aria-label="星' + n + '(5点満点)">' + s + '</span>';
   }
 
   /* ---------- お店のリンク ---------- */
@@ -629,6 +637,7 @@
     var r = v.filter(function (x) { return x.rating; });
     return r.length ? Math.round(r.reduce(function (s, x) { return s + x.rating; }, 0) / r.length * 10) / 10 : 0;
   }
+  function avgHtml(avg) { return avg ? starsHtml(avg) + '<span class="avgnum">' + avg.toFixed(1) + '</span>' : '評価なし'; }
   function tileHtml(v) {          // v は同じ店の記録(新しい順)
     var it = v[0];
     var photo = first(v, function (x) { return x.photo; });
@@ -636,7 +645,7 @@
     var sub = [it.drink ? esc(it.drink) : '', total(it) ? yen(total(it)) : ''].filter(Boolean).join(' ・ ');
     if (v.length > 1) meta = [first(v, function (x) { return x.area; }), v.length + '回'].filter(Boolean).map(esc).join(' ・ ');
     var body = v.length > 1
-      ? '<span class="avg">' + (avgRating(v) ? '平均 ★' + avgRating(v).toFixed(1) : '評価なし') + '</span><span class="meta">' + meta + '</span>'
+      ? '<span class="avg">' + avgHtml(avgRating(v)) + '</span><span class="meta">' + meta + '</span>'
       : starsHtml(it.rating || 0) + '<span class="meta">' + meta + '</span>' + (sub ? '<span class="meta">' + sub + '</span>' : '');
     return '<button class="tc" data-open="' + esc(it.id) + '"><span class="ph' + (photo ? '' : ' noimg') + '">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : '') + '<span class="name">' + esc(it.name) + '</span></span>' + body + '</button>';
   }
@@ -735,11 +744,12 @@
     var same = visits.length ? [it].concat(visits) : [it];
     var ig = instaUrl(first(same, function (x) { return x.insta; })), web = webUrl(first(same, function (x) { return x.web; }));
     if (ig || web) h += '<div class="row">' + (ig ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(ig) + '">Instagram</a>' : '') + (web ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(web) + '">ホームページ</a>' : '') + '</div>';
+    h += '<div class="row"><a class="btn line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.name + ' ' + (it.area || '')) + '">地図アプリで開く</a></div>';
     var bags = bagsAt(it.name);
     if (bags.length) h += '<div class="row"><button class="btn" data-d="bags">この店で買った豆(' + bags.length + '袋)を見る</button></div>';
     if (many) {
       var stars = visits.filter(function (x) { return x.rating; }).slice(0, 5).reverse().map(function (x) { return '★' + x.rating; });
-      if (stars.length) h += '<div style="margin-top:12px"><b>平均 ★' + avgRating(visits).toFixed(1) + '</b>' + (stars.length > 1 ? '<span class="sm" style="margin-left:10px">古い順に ' + stars.join(' → ') + '</span>' : '') + '</div>';
+      if (stars.length) h += '<div style="margin-top:12px"><span class="sm" style="margin-right:6px">平均</span>' + avgHtml(avgRating(visits)) + (stars.length > 1 ? '<span class="sm" style="margin-left:10px">古い順に ' + stars.join(' → ') + '</span>' : '') + '</div>';
       var tags = []; visits.forEach(function (x) { (x.tags || []).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); }); });
       if (tags.length) h += '<div style="margin-top:12px">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>';
       h += visits.map(function (x, i) {
@@ -748,9 +758,7 @@
       }).join('');
     } else h += recordHtml(it, false);
     if (bags.length) h += '<div id="shopBags"><h2 class="sec">この店で買った豆</h2>' + bags.map(beanRowHtml).join('') + '</div>';
-    h += '<div class="row" style="margin-top:24px">';
-    if (it.status === 'want') h += '<button class="btn primary" data-d="went">行った! 記録する</button>';
-    h += '<a class="btn line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.name + ' ' + (it.area || '')) + '">地図アプリで開く</a></div>';
+    if (it.status === 'want') h += '<div class="row" style="margin-top:24px"><button class="btn primary" data-d="went">行った! 記録する</button></div>';
     h += (many ? '' : '<div class="row"><button class="btn danger" data-d="del">この記録を削除</button></div>') + '</div>';
     var d = $('detail'); d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
     Array.prototype.forEach.call(d.querySelectorAll('.gallery'), function (g) {
@@ -1464,28 +1472,86 @@
 
   /* ---------- 地図 ---------- */
   var map = null, layer = null;
+
+  /* 下地の地図は OpenFreeMap(OpenStreetMap のデータ)。色はそのまま使い、道路番号・道路名・店や施設の印・丁目と、
+     引いたときに全体が灰色になる建物と住宅地の塗りを外して、駅名を目印にする。
+     描く部品は地図を開いたときだけ読み込み、使えないときは国土地理院の淡色地図にする */
+  var MAP_LIBS = [
+    ['link', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css', 'sha384-K282sW/zFjTkrjR/+yr1H+gCukuy4OEYrkXRybV88g7pk+kZZYpNV6SAV59NcgFg'],
+    ['script', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', 'sha384-KKgyz2mG25bKJ1O2PyqTJPlAF8Kw2BpDmsLTNBXslICOBvhTAyF5F0XhLWF2ZovY'],
+    ['script', 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js', 'sha384-4CB9Vtol9LN6lGgBCvmPLbUEZwilrqIvPieSRurgAXAB7FVJaLS9n8WyAIA5wjQ+']
+  ];
+  function loadTag(lib) {
+    return new Promise(function (ok, ng) {
+      var el = document.createElement(lib[0]);
+      if (lib[0] === 'link') { el.rel = 'stylesheet'; el.href = lib[1]; } else el.src = lib[1];
+      el.integrity = lib[2]; el.crossOrigin = 'anonymous';
+      el.onload = ok; el.onerror = ng;
+      document.head.appendChild(el);
+    });
+  }
+  function tuneStyle(st) {
+    var ja = ['coalesce', ['get', 'name:ja'], ['get', 'name']];
+    var drop = /^(highway-name|highway-shield|road_shield|road_one_way|poi_|label_other|airport|building|landuse_residential)/;
+    st.layers = st.layers.filter(function (l) { return !drop.test(l.id); });
+    st.layers.forEach(function (l) {
+      var t = l.layout && l.layout['text-field'];
+      if (t && JSON.stringify(t).indexOf('name') >= 0) l.layout['text-field'] = ja;
+    });
+    var station = { source: 'openmaptiles', 'source-layer': 'poi', minzoom: 12, filter: ['==', ['get', 'class'], 'railway'] };
+    st.layers.push(Object.assign({ id: 'station-dot', type: 'circle', paint: { 'circle-radius': 4, 'circle-color': '#fff', 'circle-stroke-color': '#5f7185', 'circle-stroke-width': 2 } }, station));
+    st.layers.push(Object.assign({ id: 'station-name', type: 'symbol',
+      layout: { 'text-field': ja, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 1], 'text-anchor': 'top' },
+      paint: { 'text-color': '#222', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, station));
+    return st;
+  }
+  function addGsi(m) {
+    $('map').classList.add('gsi');
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { minZoom: 5, maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(m);
+  }
+  function addBaseMap(m) {
+    var gl = null, done = false, timer = null;
+    function link(url, text) { return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>'; }
+    function fallback() {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (gl) { try { m.removeLayer(gl); } catch (e) { /* 描けていない部品は外せないことがある */ } }
+      addGsi(m);
+    }
+    var c = document.createElement('canvas');
+    if (!(c.getContext('webgl2') || c.getContext('webgl'))) { fallback(); return; }
+    timer = setTimeout(fallback, 15000);   // 15秒たっても描けなければ予備の地図にする
+    loadTag(MAP_LIBS[0]).then(function () { return loadTag(MAP_LIBS[1]); }).then(function () { return loadTag(MAP_LIBS[2]); })
+      .then(function () { return fetch('https://tiles.openfreemap.org/styles/liberty'); })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (st) {
+        if (done) return;
+        gl = L.maplibreGL({ style: tuneStyle(st), attribution: link('https://openfreemap.org', 'OpenFreeMap') + ' ' + link('https://openmaptiles.org', '© OpenMapTiles') + ' ' + link('https://www.openstreetmap.org/copyright', '© OpenStreetMap') }).addTo(m);
+        gl.getMaplibreMap().once('load', function () { done = true; clearTimeout(timer); });
+      })
+      .catch(fallback);
+  }
+
   function renderMap() {
     var all = groupShops(items.filter(isVisit)).concat(items.filter(function (i) { return i.status === 'want'; }).map(function (i) { return [i]; }));
-    var counts = {};
     var pts = [];
-    all.forEach(function (v) { v.some(function (x) { if (x.lat == null || x.lng == null) return false; pts.push(Object.assign({}, v[0], { lat: x.lat, lng: x.lng, rating: avgRating(v) })); counts[v[0].id] = v.length; return true; }); });
+    all.forEach(function (v) { v.some(function (x) { if (x.lat == null || x.lng == null) return false; pts.push(Object.assign({}, v[0], { lat: x.lat, lng: x.lng, rating: avgRating(v) })); return true; }); });
     $('mapNote').textContent = pts.length + '件';
     if (typeof L === 'undefined') { $('map').innerHTML = '<div class="empty">地図を読み込めませんでした。<br>ネットにつないでから開き直してください。</div>'; return; }
     if (!map) {
-      map = L.map('map', { zoomControl: true }).setView([35.68, 139.76], 11);
-      // 国土地理院の淡色地図。店の丸が目立つように、色と書き込みの少ない地図にしている。細かい表示があるのは日本とその周辺だけ
-      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { minZoom: 5, maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(map);
+      map = L.map('map', { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView([35.68, 139.76], 11);
+      addBaseMap(map);
       layer = L.layerGroup().addTo(map);
       map.on('zoomend', function () { $('map').classList.toggle('far', map.getZoom() < 13); });
     }
     layer.clearLayers();
     pts.forEach(function (it) {
       var want = it.status === 'want';
-      var m = L.circleMarker([it.lat, it.lng], { radius: 10, color: '#fff', weight: 2, fillColor: want ? '#a5a19f' : '#121212', fillOpacity: 1 }).addTo(layer);
+      // 行きたい店は白抜き。色つきの地図では灰色が埋もれるので、形で分ける(駅の丸より大きく、線を太くする)
+      var m = L.circleMarker([it.lat, it.lng], want ? { radius: 9, color: '#121212', weight: 4, fillColor: '#fff', fillOpacity: 1 } : { radius: 10, color: '#fff', weight: 2, fillColor: '#121212', fillOpacity: 1 }).addTo(layer);
       var pop = document.createElement('div');
-      pop.innerHTML = '<b></b><br><span></span><br><a href="#" style="color:#121212">詳しく見る</a>';
+      pop.innerHTML = '<b></b><br>' + (!want && it.rating ? starsHtml(it.rating) + '<br>' : '') + '<a href="#" style="color:#121212">詳しく見る</a>';
       pop.querySelector('b').textContent = it.name;
-      pop.querySelector('span').textContent = want ? '行きたい' : (counts[it.id] > 1 ? (it.rating ? '平均 ★' + it.rating.toFixed(1) : '評価なし') : '★'.repeat(it.rating || 0)) + ' ' + (it.area || '') + (counts[it.id] > 1 ? ' ・ ' + counts[it.id] + '回' : '');
       pop.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); detailBack = null; openDetail(it.id); });
       m.bindPopup(pop);
       m.bindTooltip(esc(it.name), { permanent: true, direction: 'right', offset: [10, 0], className: 'pin-name' });

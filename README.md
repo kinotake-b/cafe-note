@@ -16,7 +16,7 @@
 - 初めて開くと使い方の説明が3枚出る(`cafe-note-intro` で表示済みを記録)．統計画面からもう一度見られる
 - アイコンは，カップの輪じみの形(`apple-touch-icon.png`・`icon-512.png`・`favicon.png`)．白地に黒(線は小さくしても見えるよう太め。根拠は `design/app-icons.md`)
 - バックアップは「統計」画面の「書き出す」から
-- 地図は Leaflet と国土地理院の淡色地図(地理院タイル)，住所と近くのカフェの検索は Nominatim(OpenStreetMap)を使う
+- 地図は Leaflet と OpenFreeMap の地図(OpenStreetMap のデータ．道路番号などを外して表示．描く部品 MapLibre は地図を開いたときだけ読み込み，使えないときは国土地理院の淡色地図に切り替える)，住所と近くのカフェの検索は Nominatim(OpenStreetMap)を使う
 
 ## クラウド同期
 - `sync.js` が Supabase と記録を同期する(メール+パスワードでログイン。レシピ帳と同じアカウント・同じプロジェクト)
