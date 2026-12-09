@@ -1,0 +1,274 @@
+{
+"license": "地図データ © OpenStreetMap contributors、ODbL(https://www.openstreetmap.org/copyright)。この一覧も ODbL で公開しています。",
+"area": "渋谷・新宿・代々木・代々木公園・代々木八幡の各駅から800m",
+"made": "2026-12-09",
+"judge": "スペシャルティ=店自身のページで産地・精製・焙煎所の名前、または「スペシャルティ」の記載を確かめた店。準スペシャルティ・未判定はアプリでは「コーヒー店」として出す",
+"shops": [
+{
+"osm": "node/1906496716",
+"name": "MORIVA COFFEE",
+"lat": 35.655862,
+"lng": 139.694675,
+"judge": "未判定"
+},
+{
+"osm": "node/2637894182",
+"name": "BONDI COFFEE SANDWICHES",
+"lat": 35.666831,
+"lng": 139.692417,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/3079699600",
+"name": "Streamer Coffee Company",
+"lat": 35.663453,
+"lng": 139.703924,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/4554922690",
+"name": "CAMELBACK sandwich&espresso",
+"lat": 35.665564,
+"lng": 139.692226,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/4773478164",
+"name": "但馬屋珈琲店",
+"lat": 35.692677,
+"lng": 139.699733,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/5052418722",
+"name": "ヴァーヴ コーヒー ロースターズ シンジュク ステーション",
+"lat": 35.68841,
+"lng": 139.701462,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/5753699574",
+"name": "Blue Bottle Coffee",
+"lat": 35.688934,
+"lng": 139.702089,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/5909257136",
+"name": "Coffee Supreme",
+"lat": 35.665516,
+"lng": 139.692371,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/5914925658",
+"name": "Horiguchi Coffee",
+"lat": 35.667842,
+"lng": 139.681708,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/5973683383",
+"name": "Little Nap Coffee Roasters",
+"lat": 35.66773,
+"lng": 139.686114,
+"judge": "未判定"
+},
+{
+"osm": "node/6117368537",
+"name": "Paddlers Coffee",
+"lat": 35.674633,
+"lng": 139.678701,
+"judge": "未判定"
+},
+{
+"osm": "node/6126581821",
+"name": "ALL SEASONS COFFEE",
+"lat": 35.689825,
+"lng": 139.707908,
+"judge": "未判定"
+},
+{
+"osm": "node/6550480481",
+"name": "Verve coffee roasters",
+"lat": 35.688369,
+"lng": 139.701026,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/6593256711",
+"name": "Double tall coffee bar",
+"lat": 35.662009,
+"lng": 139.70247,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/6711164608",
+"name": "The local coffee stand",
+"lat": 35.660389,
+"lng": 139.706744,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/6856536040",
+"name": "Little Nap Coffee Stand",
+"lat": 35.672104,
+"lng": 139.690589,
+"judge": "未判定"
+},
+{
+"osm": "node/7194861360",
+"name": "Switch Coffee Tokyo",
+"lat": 35.669282,
+"lng": 139.688237,
+"judge": "未判定"
+},
+{
+"osm": "node/7195166119",
+"name": "FIL# -gyoza and coffee-",
+"lat": 35.673806,
+"lng": 139.681769,
+"judge": "未判定"
+},
+{
+"osm": "node/7660008292",
+"name": "珈琲西武",
+"lat": 35.694593,
+"lng": 139.698277,
+"judge": "未判定"
+},
+{
+"osm": "node/7787340785",
+"name": "Espresso D works",
+"lat": 35.660011,
+"lng": 139.698833,
+"judge": "未判定"
+},
+{
+"osm": "node/7805648686",
+"name": "Pells coffee stand",
+"lat": 35.658645,
+"lng": 139.708742,
+"judge": "未判定"
+},
+{
+"osm": "node/7926531313",
+"name": "コーヒーハウス 香りや",
+"lat": 35.694659,
+"lng": 139.695542,
+"judge": "未判定"
+},
+{
+"osm": "node/8178572818",
+"name": "coffee lounge lemon",
+"lat": 35.692129,
+"lng": 139.705437,
+"judge": "未判定"
+},
+{
+"osm": "node/10727457785",
+"name": "Relaxx and coffee",
+"lat": 35.669334,
+"lng": 139.681324,
+"judge": "未判定"
+},
+{
+"osm": "node/11558309347",
+"name": "珈琲西武",
+"lat": 35.693957,
+"lng": 139.702953,
+"judge": "未判定"
+},
+{
+"osm": "node/11683695249",
+"name": "Oslo Coffee",
+"lat": 35.693419,
+"lng": 139.702396,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/11990193869",
+"name": "虎へび珈琲",
+"lat": 35.661821,
+"lng": 139.698966,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/12023166903",
+"name": "The Coffee Hangar",
+"lat": 35.657462,
+"lng": 139.708793,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/12121457253",
+"name": "Uplight Coffee",
+"lat": 35.659206,
+"lng": 139.702005,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/12387750201",
+"name": "Beasty Coffee [ cafe laboratory ]",
+"lat": 35.666067,
+"lng": 139.691966,
+"judge": "準スペシャルティ"
+},
+{
+"osm": "node/12452551988",
+"name": "Maruyama Coffee",
+"lat": 35.658509,
+"lng": 139.702169,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/12875573470",
+"name": "珈琲タイムス",
+"lat": 35.690179,
+"lng": 139.702447,
+"judge": "未判定"
+},
+{
+"osm": "node/13432309601",
+"name": "Hi,Coffee Hey,Herb",
+"lat": 35.654154,
+"lng": 139.702586,
+"judge": "未判定"
+},
+{
+"osm": "node/13626398337",
+"name": "CONVERT COFFEE",
+"lat": 35.691925,
+"lng": 139.702844,
+"judge": "未判定"
+},
+{
+"osm": "node/13807704001",
+"name": "Coffee Punkto",
+"lat": 35.686698,
+"lng": 139.697462,
+"judge": "未判定"
+},
+{
+"osm": "node/13807767401",
+"name": "Dimlight Espresso",
+"lat": 35.682417,
+"lng": 139.699696,
+"judge": "未判定"
+},
+{
+"osm": "way/137083598",
+"name": "サイフォンコーヒー　シャルマン",
+"lat": 35.659983,
+"lng": 139.695011,
+"judge": "未判定"
+},
+{
+"osm": "way/205445532",
+"name": "ザ クリーム オブ ザ クロップ コーヒー",
+"lat": 35.658813,
+"lng": 139.703229,
+"judge": "準スペシャルティ"
+}
+]
+}
