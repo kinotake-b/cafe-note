@@ -225,6 +225,11 @@
   .spot-pop .sm { margin: 2px 0 8px; line-height: 1.5; }
   .spot-pop .row { display: flex; gap: 8px; }
   .spot-pop .btn { min-height: 44px; font-size: 14px; }
+  .mapsearch { display: flex; gap: 8px; margin-bottom: 8px; }
+  .mapsearch > :first-child { flex: 1; min-width: 0; }
+  .mapsearch .btn { min-height: 46px; }
+  #mapHits { max-height: 30vh; overflow-y: auto; }   /* 結果が多くても、地図が隠れないように */
+  .here-btn { background: #fff; color: var(--ink); border: 0; min-height: 44px; padding: 0 12px; font: 600 13px/1 var(--sans); }
   .prev { background: var(--soft); padding: 8px 12px; margin-top: 8px; }
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1f2423; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 100; width: max-content; max-width: 90%; }
 
@@ -293,6 +298,9 @@
   <!-- 地図 -->
   <section class="view" id="v-map">
     <div class="head"><h1>地図</h1><span class="sm" id="mapNote"></span></div>
+    <div class="mapsearch"><input id="mapQ" type="search" enterkeyhint="search" placeholder="店名・駅名で地図を探す"><button type="button" class="btn line small" id="mapGo">探す</button></div>
+    <div class="sm" id="mapMsg" role="status"></div>
+    <div id="mapHits"></div>
     <div class="kinds" id="mapKinds" role="group" aria-label="地図に出す印(押すと出す・隠すが切り替わります)"></div>
     <div id="map"></div>
     <p class="sm">ひし形は、まだ記録していないコーヒー店(いまは渋谷・新宿・代々木だけ)。中が塗ってあるのは、店のページでスペシャルティと確かめた店です。地図データ © OpenStreetMap(ODbL)</p>
@@ -1711,6 +1719,7 @@
     if (!map) {
       map = L.map('map', { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView([35.68, 139.76], 11);
       addBaseMap(map);
+      addHereButton(map);
       map.createPane('spots').style.zIndex = 390;   // ひし形は、自分の記録の丸(400)より下に置く
       layer = L.layerGroup().addTo(map);
       var zc = function () { var z = map.getZoom(); $('map').classList.toggle('far', z < 13); $('map').classList.toggle('z16', z >= 16); };
@@ -1742,6 +1751,117 @@
       if (pts.length) map.fitBounds(L.latLngBounds(pts.map(function (p) { return [p.lat, p.lng]; })), { padding: [40, 40], maxZoom: 15 });
     }, 50);
   }
+
+  /* ---------- 地図の現在地と検索 ----------
+     地図サービスには、ボタンを押したときだけ問い合わせる(打つたびの候補表示は利用規約で禁止) */
+  var hereMark = null, hitMark = null, mapSeq = 0, mapHits = [];
+  function addHereButton(m) {
+    var ctl = L.control({ position: 'bottomright' });   // 右下。上に置くと吹き出しに重なる
+    ctl.onAdd = function () {
+      var box = L.DomUtil.create('div', 'leaflet-bar'), b = L.DomUtil.create('button', 'here-btn', box);
+      b.type = 'button'; b.textContent = '現在地';
+      L.DomEvent.disableClickPropagation(box);
+      b.addEventListener('click', function () {
+        if (!navigator.geolocation) { $('mapMsg').textContent = 'この端末では現在地を使えません。'; return; }
+        b.disabled = true; $('mapMsg').textContent = '現在地を調べています…';
+        navigator.geolocation.getCurrentPosition(function (p) {
+          b.disabled = false; $('mapMsg').textContent = '';
+          var at = [p.coords.latitude, p.coords.longitude];
+          if (hereMark) hereMark.setLatLng(at);   // 青い丸は「いまいる場所」。記録の白黒の丸と見分ける
+          else hereMark = L.circleMarker(at, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(m).bindTooltip('現在地');
+          m.setView(at, 16);
+        }, function () { b.disabled = false; $('mapMsg').textContent = '現在地を取得できませんでした。位置情報の許可を確認してください。'; },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+      });
+      return box;
+    };
+    ctl.addTo(m);
+  }
+  function clearMapHits() {
+    mapSeq++; mapHits = []; $('mapGo').disabled = false; $('mapHits').innerHTML = ''; $('mapMsg').textContent = '';
+    if (hitMark) { hitMark.remove(); hitMark = null; }
+    if (map) map.invalidateSize();
+  }
+  function ownShops() { return groupShops(items.filter(isVisit)).concat(items.filter(function (i) { return i.status === 'want'; }).map(function (i) { return [i]; })); }
+  /* 通信せずに分かる分: 自分の記録と、アプリに入っている店の一覧 */
+  function localHits(q) {
+    var n = norm(q), out = [];
+    ownShops().forEach(function (v) {
+      var at = null; v.some(function (x) { if (x.lat != null) at = x; return !!at; });
+      if (at && norm(v[0].name).indexOf(n) >= 0) out.push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] });
+    });
+    freeSpots().forEach(function (c) {
+      if (norm(c.name).indexOf(n) >= 0) out.push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true });
+    });
+    return out;
+  }
+  function osmHit(x) {
+    var parts = String(x.display_name).split(', '), own = ownShops();
+    var c = { name: x.name || parts[0], base: x.name || parts[0], lat: Number(x.lat), lng: Number(x.lon), osm: x.osm_type + '/' + x.osm_id,
+      meta: parts.slice(1).filter(function (t) { return t !== '日本' && !/^\d{3}-?\d{4}$/.test(t); }).slice(-3).reverse().join(' '),
+      shop: ['amenity', 'shop', 'craft'].indexOf(x['class']) >= 0 };
+    var found = c.shop ? matchShops(own, c) : [];
+    if (found.length === 1) c.rec = found[0][0];
+    return c;
+  }
+  function showHit(c) {
+    if (hitMark) hitMark.remove();
+    var pop = document.createElement('div'); pop.className = 'spot-pop';
+    pop.innerHTML = '<b></b><div class="sm"></div>' + (c.rec ? '<div class="row"><button type="button" class="btn line small" data-s="open">詳しく見る</button></div>'
+      : c.shop ? '<div class="row"><button type="button" class="btn primary small" data-s="want">行きたいに追加</button><button type="button" class="btn line small" data-s="rec">記録する</button></div>' : '');
+    pop.querySelector('b').textContent = c.name;
+    pop.querySelector('.sm').textContent = c.meta || '';
+    pop.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-s]'); if (!b) return;
+      if (b.dataset.s === 'open') { detailBack = null; openDetail(c.rec.id); return; }
+      var add = b.dataset.s === 'want' ? spotWant : spotRecord;
+      clearMapHits(); $('mapQ').value = ''; add(c);
+    });
+    hitMark = L.marker([c.lat, c.lng], { title: c.name, alt: c.name, icon: L.divIcon({ className: 'spot-hit sp', html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -8] }) }).addTo(map);
+    hitMark.bindPopup(pop, { maxWidth: 260, autoPanPaddingTopLeft: [10, 96] });
+    map.setView([c.lat, c.lng], 16); hitMark.openPopup();
+  }
+  function drawMapHits() {
+    $('mapHits').innerHTML = mapHits.map(function (c, i) {
+      return '<button type="button" class="visit" data-hit="' + i + '"><span class="when">' + esc(c.name) + '</span><span class="meta">' + esc(c.meta) + '</span></button>';
+    }).join('');
+    map.invalidateSize();
+  }
+  function searchMap() {
+    var q = $('mapQ').value.trim();
+    if (!map) { $('mapMsg').textContent = '地図が読み込めていないので、探せません。'; return; }
+    if (norm(q).length < 2) { $('mapMsg').textContent = '2文字以上入れてください。'; return; }
+    clearMapHits();
+    var seq = mapSeq, b = map.getBounds(), mine = localHits(q);
+    var base = 'search?format=json&accept-language=ja&addressdetails=1&limit=8&q=' + encodeURIComponent(q);
+    var box = [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(function (n) { return n.toFixed(4); }).join(',');
+    mapHits = mine; drawMapHits();
+    $('mapGo').disabled = true; $('mapMsg').textContent = '探しています…';
+    var wide = false;
+    nomi(base + '&bounded=1&viewbox=' + box).then(function (a) {
+      if (seq !== mapSeq || a.length || mine.length) return a;
+      wide = true; return nomi(base);   // 見えている範囲にも手元にもないときだけ、全国で探す
+    }).then(function (a) {
+      if (seq !== mapSeq) return;
+      a.map(osmHit).forEach(function (c) {
+        if (!mapHits.some(function (h) { return (h.osm && h.osm === c.osm) || (norm(h.name) === norm(c.name) && meters(h, c) < 100); })) mapHits.push(c);
+      });
+      drawMapHits();
+      $('mapMsg').textContent = !mapHits.length ? '「' + q + '」は見つかりませんでした。店の名前は最後まで入れるか、英語の表記でも試してください。' : (wide ? '地図に見えている範囲にはなかったので、全国の結果です。' : '地図に見えている範囲の結果です。(地図データ © OpenStreetMap)');
+      $('mapGo').disabled = false; map.invalidateSize();
+    }).catch(function () {
+      if (seq !== mapSeq) return;
+      $('mapGo').disabled = false; $('mapMsg').textContent = '地図の検索につながりませんでした。少し待って、もう一度押してください。';
+    });
+  }
+  $('mapGo').addEventListener('click', searchMap);
+  $('mapQ').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('mapQ').blur(); searchMap(); } });
+  $('mapQ').addEventListener('input', clearMapHits);   // 打ち直したら、前の結果は消す
+  $('mapHits').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hit]'); if (!b) return;
+    var c = mapHits[Number(b.dataset.hit)]; if (!c) return;
+    $('mapHits').innerHTML = ''; $('mapMsg').textContent = ''; map.invalidateSize(); showHit(c);
+  });
 
   /* ---------- 統計 ---------- */
   function hbars(rows, unit) {
@@ -1865,7 +1985,7 @@
   $('bq').addEventListener('input', renderBeans);
 
   /* ×で1行の欄を空にする。メモ(長文)・日付・注文の行には付けない */
-  ['q', 'bq', 'fName', 'fArea', 'fInsta', 'fWeb', 'fDrink', 'fBeans', 'newTag', 'nearArea', 'bBean', 'bRoastery', 'bOrigin', 'bVariety', 'bProcess', 'bShop', 'bGrams', 'bPrice'].forEach(function (id) {
+  ['q', 'bq', 'fName', 'fArea', 'fInsta', 'fWeb', 'fDrink', 'fBeans', 'newTag', 'nearArea', 'mapQ', 'bBean', 'bRoastery', 'bOrigin', 'bVariety', 'bProcess', 'bShop', 'bGrams', 'bPrice'].forEach(function (id) {
     var input = $(id), wrap = document.createElement('div'), btn = document.createElement('button');
     wrap.className = 'clearwrap';
     input.parentNode.insertBefore(wrap, input);
