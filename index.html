@@ -1783,17 +1783,45 @@
     if (map) map.invalidateSize();
   }
   function ownShops() { return groupShops(items.filter(isVisit)).concat(items.filter(function (i) { return i.status === 'want'; }).map(function (i) { return [i]; })); }
-  /* 通信せずに分かる分: 自分の記録と、アプリに入っている店の一覧 */
+  /* 店名を比べるための形にそろえる: 全角半角・大文字小文字(NFKC)、カタカナ→ひらがな、空白と記号を外す。
+     「珈琲」「こーひー」「coffee」は同じ言葉として扱う */
+  function fold(t) {
+    return norm(t).replace(/[\u30a1-\u30f6]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); })
+      .replace(/[・·'’.,&!?\-_/()\[\]「」『』]/g, '').replace(/珈琲|こーひー|coffee/g, '§');
+  }
+  /* 通信せずに分かる分: 自分の記録と、アプリに入っている店の一覧。名前の頭から合う店、自分の記録、地図の真ん中に近い店の順 */
   function localHits(q) {
-    var n = norm(q), out = [];
+    var n = fold(q), out = [], mid = map ? map.getCenter() : null;
+    if (!n) return out;
+    function push(c, name) {
+      var f = fold(name), at = f.indexOf(n); if (at < 0) return;
+      var d = mid ? meters({ lat: mid.lat, lng: mid.lng }, c) : 0;
+      if (mid) c.far = '地図の真ん中から' + farText(d);   // 候補の一覧だけに出す。同じ名前の店(チェーンの別の店など)を見分けられるように
+      c.rank = (at === 0 ? 0 : 1) * 4 + (c.rec ? 0 : 2) + Math.min(1, d / 2e6); out.push(c);
+    }
     ownShops().forEach(function (v) {
       var at = null; v.some(function (x) { if (x.lat != null) at = x; return !!at; });
-      if (at && norm(v[0].name).indexOf(n) >= 0) out.push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] });
+      if (at) push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] }, v[0].name);
     });
     freeSpots().forEach(function (c) {
-      if (norm(c.name).indexOf(n) >= 0) out.push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true });
+      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true }, c.name);
     });
-    return out;
+    return out.sort(function (a, b) { return a.rank - b.rank; });
+  }
+  /* 打つたびの候補。アプリの中にあるものだけから出し、外には問い合わせない(地図サービスの規約で、打つたびの問い合わせは禁止)。
+     日本語の変換中は、まだローマ字のままの末尾を外して比べる。変換中に候補が出たり消えたりしないように */
+  var suggestQ = null;
+  function suggestMap(composing) {
+    var raw = $('mapQ').value, q = (composing ? raw.replace(/[a-z]+$/i, '') : raw).trim();
+    if (composing && q === suggestQ) return;
+    suggestQ = q;
+    clearMapHits();
+    if (!fold(q)) return;
+    if (!spots) loadSpots().then(function () { if (suggestQ === q) suggestMap(false); });
+    mapHits = localHits(q).slice(0, 8); drawMapHits();
+    $('mapMsg').textContent = mapHits.length ? '記録と、アプリに入っている店から' + mapHits.length + '件。ほかの店や駅名は「探す」で地図サービスに聞きます。'
+      : composing ? ''   // 変換中の読みがなで合わないのは当たり前なので、「ありません」は確定してから出す
+      : '記録とアプリに入っている店には「' + q + '」がありません。「探す」を押すと、地図サービス(OpenStreetMap)で探します。';
   }
   function osmHit(x) {
     var parts = String(x.display_name).split(', '), own = ownShops();
@@ -1823,7 +1851,7 @@
   }
   function drawMapHits() {
     $('mapHits').innerHTML = mapHits.map(function (c, i) {
-      return '<button type="button" class="visit" data-hit="' + i + '"><span class="when">' + esc(c.name) + '</span><span class="meta">' + esc(c.meta) + '</span></button>';
+      return '<button type="button" class="visit" data-hit="' + i + '"><span class="when">' + esc(c.name) + '</span><span class="meta">' + esc([c.meta, c.far].filter(Boolean).join(' ・ ')) + '</span></button>';
     }).join('');
     map.invalidateSize();
   }
@@ -1832,7 +1860,7 @@
     if (!map) { $('mapMsg').textContent = '地図が読み込めていないので、探せません。'; return; }
     if (norm(q).length < 2) { $('mapMsg').textContent = '2文字以上入れてください。'; return; }
     clearMapHits();
-    var seq = mapSeq, b = map.getBounds(), mine = localHits(q);
+    var seq = mapSeq, b = map.getBounds(), mine = localHits(q).slice(0, 8);
     var base = 'search?format=json&accept-language=ja&addressdetails=1&limit=8&q=' + encodeURIComponent(q);
     var box = [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(function (n) { return n.toFixed(4); }).join(',');
     mapHits = mine; drawMapHits();
@@ -1856,7 +1884,8 @@
   }
   $('mapGo').addEventListener('click', searchMap);
   $('mapQ').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('mapQ').blur(); searchMap(); } });
-  $('mapQ').addEventListener('input', clearMapHits);   // 打ち直したら、前の結果は消す
+  $('mapQ').addEventListener('input', function (e) { suggestMap(e.isComposing); });   // 打ち直したら、前の結果を消して手元の候補を出し直す
+  $('mapQ').addEventListener('compositionend', function () { suggestMap(false); });
   $('mapHits').addEventListener('click', function (e) {
     var b = e.target.closest('[data-hit]'); if (!b) return;
     var c = mapHits[Number(b.dataset.hit)]; if (!c) return;
