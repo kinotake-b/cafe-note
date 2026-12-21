@@ -219,6 +219,9 @@
   .spot-hit { display: grid; place-items: center; }
   .spot-hit i { width: 12px; height: 12px; transform: rotate(45deg); background: #fff; border: 2.5px solid var(--sub); }
   .spot-hit.sp i { background: var(--sub); border: 2px solid #fff; outline: 1px solid var(--sub); }
+  .spot-hit.rec i { visibility: hidden; }   /* 自分の記録は丸がすでにあるので、吹き出しの置き場だけにする */
+  .place-hit { display: grid; place-items: center; }   /* 探した駅・地名: 地図の駅と同じ青灰色の縁の丸。店の形(丸・ひし形)と分ける */
+  .place-hit i { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #5f7185; }
   #map:not(.z16) .spot-name { display: none; }   /* ひし形の店名は、拡大の段階16以上のときだけ(数が多く、名前が重なるため) */
   .spot-name { font-weight: 500; color: var(--sub); }
   .spot-pop { min-width: 200px; }
@@ -1804,7 +1807,7 @@
       if (at) push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] }, v[0].name);
     });
     freeSpots().forEach(function (c) {
-      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true }, c.name);
+      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true, spec: isSpec(c) }, c.name);
     });
     return out.sort(function (a, b) { return a.rank - b.rank; });
   }
@@ -1823,11 +1826,22 @@
       : composing ? ''   // 変換中の読みがなで合わないのは当たり前なので、「ありません」は確定してから出す
       : '記録とアプリに入っている店には「' + q + '」がありません。「探す」を押すと、地図サービス(OpenStreetMap)で探します。';
   }
+  /* 地図サービスの結果の種類。店として出すのはコーヒー関係だけ。駅と地名は「場所」(押すと地図が動くだけ)。ほかは出さない */
+  var COFFEE_KIND = { 'amenity/cafe': 'カフェ', 'shop/coffee': 'コーヒー豆の店', 'craft/coffee_roaster': '焙煎所' };
+  function hitKind(x) {
+    var k = x['class'] + '/' + x.type;
+    if (COFFEE_KIND[k]) return 'coffee';
+    if ((x['class'] === 'railway' && /^(station|halt|tram_stop)$/.test(x.type)) || (x['class'] === 'public_transport' && x.type === 'station') || (x['class'] === 'building' && x.type === 'train_station')) return 'station';
+    if (x['class'] === 'place' || (x['class'] === 'boundary' && x.type === 'administrative')) return 'place';
+    return '';
+  }
   function osmHit(x) {
-    var parts = String(x.display_name).split(', '), own = ownShops();
+    var parts = String(x.display_name).split(', '), own = ownShops(), kind = hitKind(x);
+    if (!kind) return null;
+    var where = parts.slice(1).filter(function (t) { return t !== '日本' && !/^\d{3}-?\d{4}$/.test(t); }).slice(-3).reverse().join(' ');
     var c = { name: x.name || parts[0], base: x.name || parts[0], lat: Number(x.lat), lng: Number(x.lon), osm: x.osm_type + '/' + x.osm_id,
-      meta: parts.slice(1).filter(function (t) { return t !== '日本' && !/^\d{3}-?\d{4}$/.test(t); }).slice(-3).reverse().join(' '),
-      shop: ['amenity', 'shop', 'craft'].indexOf(x['class']) >= 0 };
+      meta: [kind === 'coffee' ? COFFEE_KIND[x['class'] + '/' + x.type] : kind === 'station' ? '駅' : '地名', where].filter(Boolean).join(' ・ '),
+      shop: kind === 'coffee', place: kind !== 'coffee', zoom: kind === 'place' ? 14 : 16 };   // 地名は広いので、少し引いて見せる
     var found = c.shop ? matchShops(own, c) : [];
     if (found.length === 1) c.rec = found[0][0];
     return c;
@@ -1845,9 +1859,11 @@
       var add = b.dataset.s === 'want' ? spotWant : spotRecord;
       clearMapHits(); $('mapQ').value = ''; add(c);
     });
-    hitMark = L.marker([c.lat, c.lng], { title: c.name, alt: c.name, icon: L.divIcon({ className: 'spot-hit sp', html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -8] }) }).addTo(map);
+    // 目印: 場所=駅と同じ青灰色の縁の丸、店=ひし形(確かめたスペシャルティだけ塗る)、自分の記録=丸がもうあるので見えない目印
+    var cls = c.place ? 'place-hit' : c.rec ? 'spot-hit rec' : 'spot-hit' + (c.spec ? ' sp' : '');
+    hitMark = L.marker([c.lat, c.lng], { title: c.name, alt: c.name, icon: L.divIcon({ className: cls, html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -8] }) }).addTo(map);
     hitMark.bindPopup(pop, { maxWidth: 260, autoPanPaddingTopLeft: [10, 96] });
-    map.setView([c.lat, c.lng], 16); hitMark.openPopup();
+    map.setView([c.lat, c.lng], c.zoom || 16); hitMark.openPopup();
   }
   function drawMapHits() {
     $('mapHits').innerHTML = mapHits.map(function (c, i) {
@@ -1861,21 +1877,27 @@
     if (norm(q).length < 2) { $('mapMsg').textContent = '2文字以上入れてください。'; return; }
     clearMapHits();
     var seq = mapSeq, b = map.getBounds(), mine = localHits(q).slice(0, 8);
-    var base = 'search?format=json&accept-language=ja&addressdetails=1&limit=8&q=' + encodeURIComponent(q);
+    var base = 'search?format=json&accept-language=ja&addressdetails=1&limit=20&q=' + encodeURIComponent(q);   // コーヒー店と場所だけに絞るので、1回で多めに受け取る
     var box = [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(function (n) { return n.toFixed(4); }).join(',');
     mapHits = mine; drawMapHits();
     $('mapGo').disabled = true; $('mapMsg').textContent = '探しています…';
-    var wide = false;
+    var wide = false, got = 0;
+    var fq = fold(q.replace(/駅$/, ''));
+    function keep(a) {   // 駅・地名は、名前が打った文字と重なるものだけ(地図サービスは似ていない駅も返すことがある)
+      return a.map(osmHit).filter(function (c) { return c && (c.shop || fold(c.name).indexOf(fq) >= 0 || fq.indexOf(fold(c.name)) >= 0); });
+    }
     nomi(base + '&bounded=1&viewbox=' + box).then(function (a) {
-      if (seq !== mapSeq || a.length || mine.length) return a;
-      wide = true; return nomi(base);   // 見えている範囲にも手元にもないときだけ、全国で探す
+      got = a.length;
+      if (seq !== mapSeq || keep(a).length || mine.length) return a;
+      wide = true; return nomi(base + '&countrycodes=jp').then(function (b) { got += b.length; return b; });   // 見えている範囲にも手元にもないときだけ、全国で探す(1回押して最大2回)
     }).then(function (a) {
       if (seq !== mapSeq) return;
-      a.map(osmHit).forEach(function (c) {
-        if (!mapHits.some(function (h) { return (h.osm && h.osm === c.osm) || (norm(h.name) === norm(c.name) && meters(h, c) < 100); })) mapHits.push(c);
+      keep(a).forEach(function (c) {
+        if (!mapHits.some(function (h) { return (h.osm && h.osm === c.osm) || (norm(h.name) === norm(c.name) && meters(h, c) < (c.place ? 500 : 100)); })) mapHits.push(c);   // 駅は、駅の点と駅舎の建物が別々に返るので広めにまとめる
       });
       drawMapHits();
-      $('mapMsg').textContent = !mapHits.length ? '「' + q + '」は見つかりませんでした。店の名前は最後まで入れるか、英語の表記でも試してください。' : (wide ? '地図に見えている範囲にはなかったので、全国の結果です。' : '地図に見えている範囲の結果です。(地図データ © OpenStreetMap)');
+      $('mapMsg').textContent = !mapHits.length ? (got ? '「' + q + '」のコーヒー店や駅は見つかりませんでした。飲食店やほかの店は出していません。' : '「' + q + '」は見つかりませんでした。店の名前は最後まで入れるか、英語の表記でも試してください。')
+        : (wide ? '地図に見えている範囲にはなかったので、全国の結果です。' : '地図に見えている範囲の結果です。') + 'コーヒー店と駅・地名だけを出しています。(地図データ © OpenStreetMap)';
       $('mapGo').disabled = false; map.invalidateSize();
     }).catch(function () {
       if (seq !== mapSeq) return;
