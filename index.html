@@ -103,8 +103,11 @@
   nav.tabs button { flex: 1; padding: 8px 0 6px; font-size: 11px; color: var(--sub); display: flex; flex-direction: column; align-items: center; gap: 0; }
   svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   nav.tabs button svg.i { margin-bottom: 2px; }
+  nav.tabs button { position: relative; }
   nav.tabs button.on { color: var(--accent); font-weight: 700; }
-  .fab { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 30px; line-height: 1; box-shadow: 0 4px 14px rgba(0,0,0,.28); z-index: 21; display: grid; place-items: center; }
+  nav.tabs button.on svg.i { fill: currentColor; --hole: #fff; --hole-fill: #fff; }   /* 今いるタブは、アイコンの中を塗る */
+  nav.tabs button:not(.on) { color: #a3a3a3; }   /* ほかのタブは薄くして、今いるタブとの差を大きくする(2026-12-22 本人の選択: K) */
+  .fab { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); height: 48px; padding: 0 18px 0 14px; border-radius: 24px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; box-shadow: 0 4px 14px rgba(0,0,0,.28); z-index: 21; display: flex; align-items: center; gap: 6px; }
 
   /* 画面いっぱいのシート */
   .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -190,8 +193,8 @@
   .intro[hidden] { display: none; }
   .intro .box { width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; background: var(--bg); border-radius: 16px; padding: 8px 20px 20px; }
   .intro .head { display: flex; justify-content: space-between; }
-  .intro .ex { background: var(--soft); border-radius: 8px; padding: 12px 14px; height: 184px; overflow: hidden; }
-  .intro .ex .visit { min-height: 0; padding: 8px 0; }
+  .intro .ex { background: var(--soft); border-radius: 8px; padding: 12px 14px; height: 224px; overflow: hidden; }   /* 見本が3件でも収まる高さ。3枚とも同じにして、下のボタンの位置を動かさない */
+  .intro .ex .visit { min-height: 0; padding: 4px 0; }
   .intro .ex .visit:last-child { border-bottom: 0; }
   .intro h2 { font: 600 19px/1.5 var(--sans); margin: 18px 0 6px; }
   .intro p { margin: 0; font-size: 15px; min-height: 7em; }
@@ -245,7 +248,6 @@
   .btn.line { box-shadow: inset 0 0 0 1px var(--ink); }
   .thumb { border-radius: 0; }
   .fab { border-radius: 3px; }
-  .card .again { margin-left: 8px; font-size: 11px; font-weight: 600; border: 1px solid var(--ink); padding: 0 6px; vertical-align: 2px; white-space: nowrap; }
   .tile { background: none; border-top: 2px solid var(--ink); border-radius: 0; padding: 10px 0 14px; }
   .tile b { font-size: 34px; font-weight: 500; letter-spacing: -.02em; }
   .bars .b i, .hbar .tr, .hbar .tr i, .tastebar .tr, .tastebar .tr i { border-radius: 0; }
@@ -261,12 +263,11 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4" style="stroke:var(--hole,currentColor)"/></symbol>
   <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.5 4h11v16.5l-5.5-4-5.5 4z"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
-  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V4M19 20v-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5" style="stroke:var(--hole,currentColor);fill:var(--hole-fill,none)"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><rect x="4.5" y="11.5" width="3.5" height="8.5" rx="1"/><rect x="10.25" y="4" width="3.5" height="16" rx="1"/><rect x="16" y="8.5" width="3.5" height="11.5" rx="1"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-bean" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(35 12 12)"/><path d="M8.2 17.6c2.3-1.6 2.2-4.1 3.6-5.6s3.4-1.9 4-5.2"/></symbol>
 </defs></svg>
 
 <div class="page">
@@ -286,16 +287,6 @@
   <section class="view" id="v-want">
     <div class="head"><h1>行きたい</h1><span class="sm" id="wantCount"></span></div>
     <div id="wantList"></div>
-  </section>
-
-  <!-- 豆(買った豆を1袋ずつ) -->
-  <section class="view" id="v-beans">
-    <div class="head"><h1>買った豆</h1><span class="sm" id="beanCount"></span></div>
-    <input id="bq" type="search" placeholder="銘柄・産地・ロースター・店・メモで探す">
-    <div class="filters">
-      <select id="bFilter"><option value="all">すべての豆</option><option value="yes">また買う豆</option><option value="none">まだ決めていない豆</option></select>
-    </div>
-    <div id="beanList"></div>
   </section>
 
   <!-- 地図 -->
@@ -326,12 +317,11 @@
   </section>
 </div>
 
-<button class="fab" id="fab" aria-label="カフェを追加"><svg class="i" style="stroke-width:2.2"><use href="#i-plus"/></svg></button>
+<button class="fab" id="fab" aria-label="カフェを追加"><svg class="i" style="stroke-width:2.2"><use href="#i-plus"/></svg>追加</button>
 
 <nav class="tabs"><div class="in">
   <button data-tab="list" class="on"><svg class="i"><use href="#i-list"/></svg>記録</button>
   <button data-tab="want"><svg class="i"><use href="#i-mark"/></svg>行きたい</button>
-  <button data-tab="beans"><svg class="i"><use href="#i-bean"/></svg>豆</button>
   <button data-tab="map"><svg class="i"><use href="#i-pin"/></svg>地図</button>
   <button data-tab="stats"><svg class="i"><use href="#i-bars"/></svg>統計</button>
 </div></nav>
@@ -350,65 +340,6 @@
 
 <!-- 詳細 -->
 <div class="sheet" id="detail" hidden></div>
-
-<!-- 豆の詳細 -->
-<div class="sheet" id="bdetail" hidden></div>
-
-<!-- 豆の編集 -->
-<div class="sheet" id="beditor" hidden>
-  <div class="bar"><div class="in">
-    <button class="btn text" id="bCancel">閉じる</button>
-    <span class="ttl" id="bTitle">豆を記録</span>
-    <button class="btn primary small" id="bSave">保存</button>
-  </div></div>
-  <div class="page">
-    <label class="f">袋の写真</label>
-    <div id="bPhotoBox"></div>
-    <input type="file" id="bPhotoFile" accept="image/*" hidden>
-    <div class="row"><button class="btn line small" type="button" id="bLabelBtn">ラベルの写真から入力</button></div>
-    <input type="file" id="bLabelFile" accept="image/*" hidden>
-    <div class="sm needlogin" style="margin-top:6px">写真からの入力はログインが必要です(統計の画面の「クラウド同期」)。</div>
-    <div class="sm" style="margin-top:6px">ラベルの写真は Google の Gemini に送られます。</div>
-    <div class="sm" id="bLabelMsg" style="margin-top:6px"></div>
-    <div class="chips" id="bLabelPick"></div>
-
-    <label class="f">銘柄・農園</label>
-    <input id="bBean" autocomplete="off" placeholder="例: イルガチェフェ コチャレ">
-    <label class="f">ロースター</label>
-    <input id="bRoastery" autocomplete="off" list="bRoasteries" placeholder="焙煎したお店">
-    <datalist id="bRoasteries"></datalist>
-    <div class="two">
-      <div><label class="f">産地</label><input id="bOrigin" autocomplete="off" placeholder="例: エチオピア"></div>
-      <div><label class="f">品種</label><input id="bVariety" autocomplete="off" placeholder="例: ゲイシャ"></div>
-    </div>
-    <div class="two">
-      <div><label class="f">精製</label><input id="bProcess" autocomplete="off" list="bProcesses" placeholder="例: ウォッシュト"><datalist id="bProcesses"><option value="ウォッシュト"><option value="ナチュラル"><option value="ハニー"><option value="アナエロビック"></datalist></div>
-      <div><label class="f">焙煎度</label><select id="bRoast"></select></div>
-    </div>
-    <label class="f">焙煎日</label>
-    <input id="bRoastDate" type="date">
-
-    <h2 class="sec">買ったとき</h2>
-    <div class="two">
-      <div><label class="f">買った日</label><input id="bDate" type="date"></div>
-      <div><label class="f">買った店</label><input id="bShop" autocomplete="off" list="shopNames" placeholder="ネットならサイト名"></div>
-    </div>
-    <div class="two">
-      <div><label class="f">量(g)</label><input id="bGrams" type="number" inputmode="numeric" min="0" autocomplete="off" placeholder="例: 200"></div>
-      <div><label class="f">値段(円)</label><input id="bPrice" type="number" inputmode="numeric" min="0" autocomplete="off" placeholder="例: 1800"></div>
-    </div>
-
-    <h2 class="sec">飲んでみて</h2>
-    <div class="seg" id="bAgainSeg">
-      <button type="button" data-again="yes">また買う</button>
-      <button type="button" data-again="no">もう買わない</button>
-      <button type="button" data-again="" class="on">まだ決めない</button>
-    </div>
-    <label class="f">メモ</label>
-    <textarea id="bMemo" rows="4" placeholder="家で淹れた感想、合った淹れ方など"></textarea>
-    <div class="sm" style="margin-top:6px">淹れ方の数字(豆の量・湯量・挽き目)は、豆の画面の「淹れた記録をつける」から、別のアプリ coftech に残せます。</div>
-  </div>
-</div>
 
 <!-- 編集 -->
 <div class="sheet" id="editor" hidden>
@@ -574,7 +505,7 @@
     items = items.concat([rec]);
     if (!save()) return;
     render();
-    if (rec.status === 'beans') openBeanDetail(rec.id); else if ($('editor').hidden && $('beditor').hidden) openDetail(rec.id);
+    if ($('editor').hidden) openDetail(rec.id);
     toast('元に戻しました');
   }
   /* 1回分を消しても、店のリンクや位置が一緒に消えないように、残る記録へ移す */
@@ -633,9 +564,8 @@
   /* ---------- お店のまとまり ---------- */
   /* 保存の形は「1回の訪問=1件」のまま。表示するときに、店名とエリアが同じ記録を1つの店として束ねる。
      エリアが空の記録は、同じ店名でエリアが1種類だけなら、その店に含める(チェーン店の別の支店は分ける)。 */
-  /* 記録の種類: 行った(visited)・行きたい(want)・買った豆(beans)。豆は店の訪問には数えない */
+  /* 記録の種類: 行った(visited)・行きたい(want)。以前あった「買った豆」(beans)は、店の訪問には数えない */
   function isVisit(x) { return x.status !== 'want' && x.status !== 'beans'; }
-  function isBag(x) { return x.status === 'beans'; }
   function norm(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ''); }
   function byNewest(a, b) { return (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0); }
   function groupShops(list) {
@@ -663,10 +593,9 @@
   var tab = 'list';
   function setTab(t) {
     tab = t;
-    ['list', 'want', 'beans', 'map', 'stats'].forEach(function (k) { $('v-' + k).classList.toggle('on', k === t); });
+    ['list', 'want', 'map', 'stats'].forEach(function (k) { $('v-' + k).classList.toggle('on', k === t); });
     document.querySelectorAll('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     $('fab').hidden = (t === 'map' || t === 'stats');
-    $('fab').setAttribute('aria-label', t === 'beans' ? '豆を追加' : 'カフェを追加');
     render(); window.scrollTo(0, 0);
   }
   document.querySelector('nav.tabs').addEventListener('click', function (e) {
@@ -741,12 +670,12 @@
     tagFilter = (tagFilter === b.dataset.tagf) ? '' : b.dataset.tagf; renderList();
   });
   document.addEventListener('click', function (e) {
-    var c = e.target.closest('[data-open]'); if (c) { detailBack = null; openDetail(c.dataset.open); }
+    var c = e.target.closest('[data-open]'); if (c) { openDetail(c.dataset.open); }
     if (e.target.closest('[data-add]')) addNew();
   });
 
   /* ---------- 詳細 ---------- */
-  var detailId = null, detailBack = null;   // detailBack: 豆の画面から店へ来たときの、戻り先の豆
+  var detailId = null;
   function find(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
   function photosHtml(x) {
     var shots = photosOf(x);
@@ -789,8 +718,6 @@
     var ig = instaUrl(first(same, function (x) { return x.insta; })), web = webUrl(first(same, function (x) { return x.web; }));
     if (ig || web) h += '<div class="row">' + (ig ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(ig) + '">Instagram</a>' : '') + (web ? '<a class="btn line" target="_blank" rel="noopener" href="' + esc(web) + '">ホームページ</a>' : '') + '</div>';
     h += '<div class="row"><a class="btn line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.name + ' ' + (it.area || '')) + '">地図アプリで開く</a></div>';
-    var bags = bagsAt(it.name);
-    if (bags.length) h += '<div class="row"><button class="btn" data-d="bags">この店で買った豆(' + bags.length + '袋)を見る</button></div>';
     if (many) {
       var stars = visits.filter(function (x) { return x.rating; }).slice(0, 5).reverse().map(function (x) { return '★' + x.rating; });
       if (stars.length) h += '<div style="margin-top:12px"><span class="sm" style="margin-right:6px">平均</span>' + avgHtml(avgRating(visits)) + (stars.length > 1 ? '<span class="sm" style="margin-left:10px">古い順に ' + stars.join(' → ') + '</span>' : '') + '</div>';
@@ -801,7 +728,6 @@
           '<div class="row"><button class="btn line small" data-d="edit" data-id="' + esc(x.id) + '">この回を編集</button><button class="btn danger small" data-d="del" data-id="' + esc(x.id) + '">この回を削除</button></div></section>';
       }).join('');
     } else h += recordHtml(it, false);
-    if (bags.length) h += '<div id="shopBags"><h2 class="sec">この店で買った豆</h2>' + bags.map(beanRowHtml).join('') + '</div>';
     if (it.status === 'want') h += '<div class="row" style="margin-top:24px"><button class="btn primary" data-d="went">行った! 記録する</button></div>';
     h += (many ? '' : '<div class="row"><button class="btn danger" data-d="del">この記録を削除</button></div>') + '</div>';
     var d = $('detail'); d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
@@ -815,8 +741,7 @@
     var b = e.target.closest('[data-d]'); if (!b) return;
     var a = b.dataset.d, target = b.dataset.id || detailId, it = find(target);
     var from = { id: detailId, top: $('detail').scrollTop };   // 編集を終えたら、この店の画面に戻る
-    if (a === 'close') { var bean = detailBack; detailBack = null; closeDetail(); if (bean && find(bean)) openBeanDetail(bean); }
-    else if (a === 'bags') $('shopBags').scrollIntoView({ block: 'start' });
+    if (a === 'close') closeDetail();
     else if (a === 'edit') { closeDetail(); openEditor(target); returnTo = from; }
     else if (a === 'again') { var again = shopOf(it); closeDetail(); openEditor(null, false, again); returnTo = from; }
     else if (a === 'went') { closeDetail(); openEditor(from.id, true); returnTo = from; }
@@ -1583,7 +1508,7 @@
     else { var goTab = ed.status === 'want' ? 'want' : 'list'; closeEditor(); setTab(goTab); }
     toast(storageRatio() > 0.8 ? '保存しました。保存容量が残り少なくなっています(統計の画面で確かめられます)' : '保存しました');
   });
-  function addNew() { if (tab === 'beans') { openBean(null); return; } openEditor(null); if (tab === 'want') { ed.status = 'want'; ed.date = ''; $('fDate').value = ''; setStatus('want'); drawPlace(); edSnap = edState(); } }
+  function addNew() { openEditor(null); if (tab === 'want') { ed.status = 'want'; ed.date = ''; $('fDate').value = ''; setStatus('want'); drawPlace(); edSnap = edState(); } }
   $('fab').addEventListener('click', addNew);
 
   /* ---------- 地図 ---------- */
@@ -1744,7 +1669,7 @@
       var pop = document.createElement('div');
       pop.innerHTML = '<b></b><br>' + (!want && it.rating ? starsHtml(it.rating) + '<br>' : '') + '<a href="#" style="color:#121212">詳しく見る</a>';
       pop.querySelector('b').textContent = it.name;
-      pop.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); detailBack = null; openDetail(it.id); });
+      pop.querySelector('a').addEventListener('click', function (ev) { ev.preventDefault(); openDetail(it.id); });
       m.bindPopup(pop);
       m.bindTooltip(esc(it.name), { permanent: true, direction: 'right', offset: [13, 0], className: 'pin-name' });   // 丸の縁(半径+線)にかからない位置
     });
@@ -1846,12 +1771,12 @@
   function nameKeys(names) { return { f: names.map(fold), r: names.map(roma) }; }
   /* 通信せずに分かる分: 自分の記録と、アプリに入っている店の一覧。名前の頭から合う店、自分の記録、地図の真ん中に近い店の順 */
   function localHits(q) {
-    var out = [], mid = map ? map.getCenter() : null;
+    var out = [], mid = map ? map.getCenter() : null, here = hereMark ? hereMark.getLatLng() : null;   // here: 「現在地」ボタンで青い丸を出したときだけある
     if (!fold(q)) return out;
     function push(c, keys) {
       var tier = matchTier(null, q, keys); if (tier < 0) return;
-      var d = mid ? meters({ lat: mid.lat, lng: mid.lng }, c) : 0;
-      if (mid) c.far = '地図の真ん中から' + farText(d);   // 候補の一覧だけに出す。同じ名前の店(チェーンの別の店など)を見分けられるように
+      var base = here || mid, d = base ? meters({ lat: base.lat, lng: base.lng }, c) : 0;   // 並べる順は、現在地があればそこから、なければ地図の真ん中から
+      if (here) c.far = '現在地から' + farText(d);   // 距離は現在地を使っているときだけ出す(使っていないときは、基準が分からないので出さない)
       c.fuzzy = tier >= 4;
       c.rank = tier * 4 + (c.rec ? 0 : 2) + Math.min(1, d / 2e6); out.push(c);
     }
@@ -1910,7 +1835,7 @@
     pop.querySelector('.sm').textContent = c.meta || '';
     pop.addEventListener('click', function (e) {
       var b = e.target.closest('[data-s]'); if (!b) return;
-      if (b.dataset.s === 'open') { detailBack = null; openDetail(c.rec.id); return; }
+      if (b.dataset.s === 'open') { openDetail(c.rec.id); return; }
       var add = b.dataset.s === 'want' ? spotWant : spotRecord;
       clearMapHits(); $('mapQ').value = ''; add(c);
     });
@@ -1981,8 +1906,8 @@
   }
   function renderStats() {
     $('storageUse').innerHTML = storageHtml();
-    var v = items.filter(isVisit), bagsHtml = beanStatsHtml();
-    if (!v.length) { $('stats').innerHTML = bagsHtml ? bagsHtml : ''; if (bagsHtml) return; $('stats').innerHTML = '<div class="empty"><p>記録が1件たまると、月ごとの支出や味の傾向がここに出ます。</p></div>'; return; }
+    var v = items.filter(isVisit);
+    if (!v.length) { $('stats').innerHTML = '<div class="empty"><p>記録が1件たまると、月ごとの支出や味の傾向がここに出ます。</p></div>'; return; }
     var rated = v.filter(function (i) { return i.rating; });
     var avg = rated.length ? (rated.reduce(function (s, i) { return s + i.rating; }, 0) / rated.length).toFixed(1) : '–';
     var ym = today().slice(0, 7);
@@ -2015,20 +1940,8 @@
       }).join('');
     }
     h += '<h2 class="sec">よく付けるタグ</h2>' + hbars(countBy([].concat.apply([], v.map(function (i) { return i.tags || []; })), function (t) { return t; }).slice(0, 5), '件');
-    $('stats').innerHTML = h + bagsHtml;
+    $('stats').innerHTML = h;
   }
-  /* 買った豆のまとめ(カフェの支出とは分けて出す) */
-  function beanStatsHtml() {
-    var bags = items.filter(isBag); if (!bags.length) return '';
-    var spent = bags.reduce(function (s, b) { return s + (b.price || 0); }, 0);
-    var h = '<h2 class="sec">買った豆</h2><div class="tiles">' +
-      '<div class="tile"><b>' + bags.length + '</b><span>買った袋</span></div>' +
-      '<div class="tile"><b>' + (spent ? yen(spent) : '–') + '</b><span>豆に使った金額</span></div></div>';
-    h += '<h2 class="sec">買った豆の産地</h2>' + hbars(countBy(bags, function (b) { return b.origin; }).slice(0, 5), '袋');
-    h += '<h2 class="sec">買った豆の焙煎度</h2>' + hbars(countBy(bags, function (b) { return b.roast; }), '袋');
-    return h;
-  }
-
   /* ---------- 書き出し・読み込み ---------- */
   $('btnExport').addEventListener('click', function () {
     var blob = new Blob([JSON.stringify({ app: 'cafe-note', version: 1, exported: new Date().toISOString(), items: items, customTags: customTags }, null, 1)], { type: 'application/json' });
@@ -2044,7 +1957,7 @@
         var d = JSON.parse(r.result);
         if (!d || d.app !== 'cafe-note' || !Array.isArray(d.items)) throw new Error('形式');
         var ids = {}; items.forEach(function (i) { ids[i.id] = 1; });
-        var add = d.items.filter(function (i) { return i && i.id && (i.name || i.status === 'beans') && !ids[i.id]; });
+        var add = d.items.filter(function (i) { return i && i.id && i.name && !ids[i.id]; });
         if (!confirm(add.length + '件を追加します(すでにある記録は上書きしません)。よろしいですか?')) return;
         items = items.concat(add);
         (d.customTags || []).forEach(function (t) { if (customTags.indexOf(t) < 0) customTags.push(t); });
@@ -2056,214 +1969,8 @@
   });
 
 
-  /* ---------- 買った豆(1袋=1件) ----------
-     豆の項目の名前と焙煎度の選択肢は coftech の抽出記録(tasting_records)にそろえている。あとで移すときに、そのまま渡せるように */
-  var ROASTS = ['浅煎り', '中浅煎り', '中煎り', '中深煎り', '深煎り'];
-  var COFTECH_NEW = 'https://tokyo-team-g.ai-builders-camp.workers.dev/records/new';
-  $('bRoast').innerHTML = '<option value="">未入力</option>' + ROASTS.map(function (r) { return '<option>' + r + '</option>'; }).join('');
-  function blankBag() {
-    return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: 'beans', bean_name: '', roastery: '', origin: '', variety: '', process: '', roast: '', roast_date: '',
-      date: today(), shop: '', grams: 0, price: 0, again: '', memo: '', photo: '', created: Date.now() };
-  }
-  function bagTitle(b) { return b.bean_name || b.origin || '名前のない豆'; }
-  function bagsAt(shopName) {
-    var n = norm(shopName); if (!n) return [];
-    return items.filter(function (b) { return isBag(b) && norm(b.shop) === n; }).sort(byNewest);
-  }
-  var AGAIN = { yes: 'また買う', no: 'もう買わない' };
-  function beanRowHtml(b) {
-    var meta = [b.roastery, b.origin && b.origin !== bagTitle(b) ? b.origin : '', b.roast].filter(Boolean).map(esc).join(' ・ ');
-    var buy = [shortDate(b.date), b.shop, b.grams ? b.grams + 'g' : '', b.price ? yen(b.price) : ''].filter(Boolean).map(esc).join(' ・ ');
-    return '<button class="card" data-bopen="' + esc(b.id) + '">' + (b.photo ? '<div class="thumb"><img src="' + esc(b.photo) + '" alt=""></div>' : '') + '<div class="body">' +
-      '<div class="name">' + esc(bagTitle(b)) + (AGAIN[b.again] ? '<span class="again">' + AGAIN[b.again] + '</span>' : '') + '</div>' +
-      (meta ? '<div class="meta">' + meta + '</div>' : '') + (buy ? '<div class="meta">' + buy + '</div>' : '') + '</div></button>';
-  }
-  function renderBeans() {
-    var all = items.filter(isBag), f = $('bFilter').value;
-    var q = norm($('bq').value);
-    var rows = all.filter(function (b) { return (f === 'all' || (f === 'yes' ? b.again === 'yes' : !b.again)) && (!q || norm([b.bean_name, b.roastery, b.origin, b.variety, b.process, b.roast, b.shop, b.memo].join(' ')).indexOf(q) >= 0); }).sort(byNewest);
-    $('beanCount').textContent = all.length ? all.length + '袋' : '';
-    $('beanList').innerHTML = !all.length
-      ? '<div class="empty"><p>買った豆を、1袋ずつ残せます。<br>袋のラベルの写真から、産地や焙煎度を入れられます。</p><button class="btn primary" data-add="1">最初の1袋を記録する</button></div>'
-      : rows.length ? rows.map(beanRowHtml).join('') : '<div class="empty"><p>条件に合う豆がありません。</p></div>';
-  }
-  $('bFilter').addEventListener('change', renderBeans);
-  $('bq').addEventListener('input', renderBeans);
-
-  /* ×で1行の欄を空にする。メモ(長文)・日付・注文の行には付けない */
-  ['q', 'bq', 'fName', 'fArea', 'fInsta', 'fWeb', 'fDrink', 'fBeans', 'newTag', 'nearArea', 'mapQ', 'bBean', 'bRoastery', 'bOrigin', 'bVariety', 'bProcess', 'bShop', 'bGrams', 'bPrice'].forEach(function (id) {
-    var input = $(id), wrap = document.createElement('div'), btn = document.createElement('button');
-    wrap.className = 'clearwrap';
-    input.parentNode.insertBefore(wrap, input);
-    btn.type = 'button';
-    btn.setAttribute('aria-label', '入力を消す');
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    wrap.appendChild(input); wrap.appendChild(btn);
-    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); });   // 押してもキーボードを閉じない
-    btn.addEventListener('click', function () {
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));    // 検索の絞り込みなども、手で消したときと同じに動かす
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      input.focus();
-    });
-  });
-
-  /* 豆の詳細 */
-  var bdetailId = null, beanBack = null;   // beanBack: 店の画面から豆へ来たときの、戻り先の店
-  function coftechUrl(b) {
-    var q = new URLSearchParams();
-    [['roastery', b.roastery], ['bean', b.bean_name], ['origin', b.origin], ['variety', b.variety], ['process', b.process], ['roast', b.roast], ['roastDate', b.roast_date]]
-      .forEach(function (p) { if (p[1]) q.set(p[0], p[1]); });
-    var s = q.toString();
-    return COFTECH_NEW + (s ? '?' + s : '');
-  }
-  function openBeanDetail(id) {
-    var b = find(id); if (!b) return; bdetailId = id;
-    var h = '<div class="bar"><div class="in"><button class="btn text" data-b="close">‹ 戻る</button><span class="ttl"></span><button class="btn text" data-b="edit">編集</button></div></div><div class="page">';
-    if (b.photo) h += '<img class="hero" src="' + esc(b.photo) + '" alt="">';
-    h += '<div class="head" style="padding-bottom:0"><h1 style="font-size:24px">' + esc(bagTitle(b)) + '</h1></div>';
-    if (b.roastery) h += '<div class="sm">' + esc(b.roastery) + '</div>';
-    h += '<dl class="kv">';
-    function kv(k, v) { if (v) h += '<dt>' + k + '</dt><dd>' + v + '</dd>'; }
-    kv('産地', esc(b.origin)); kv('品種', esc(b.variety)); kv('精製', esc(b.process)); kv('焙煎度', esc(b.roast));
-    kv('焙煎日', esc((b.roast_date || '').replace(/-/g, '/')));
-    kv('買った日', esc((b.date || '').replace(/-/g, '/')));
-    var shopRec = b.shop ? groupShops(items.filter(isVisit)).filter(function (v) { return norm(v[0].name) === norm(b.shop); })[0] : null;
-    kv('買った店', b.shop ? (shopRec ? '<button class="btn text small" data-b="shop" data-id="' + esc(shopRec[0].id) + '" style="padding:0;min-height:0">' + esc(b.shop) + ' ›</button>' : esc(b.shop)) : '');
-    kv('量と値段', esc([b.grams ? b.grams + 'g' : '', b.price ? yen(b.price) : ''].filter(Boolean).join(' / ')) + (b.grams && b.price ? '<br><span class="sm">100gあたり ' + yen(Math.round(b.price / b.grams * 100)) + '</span>' : ''));
-    kv('飲んでみて', AGAIN[b.again] || '');
-    h += '</dl>';
-    if (b.memo) h += '<div class="sm" style="margin:8px 0 2px">メモ</div><div style="white-space:pre-wrap">' + esc(b.memo) + '</div>';
-    h += '<div class="row" style="margin-top:24px"><a class="btn primary" target="_blank" rel="noopener" href="' + esc(coftechUrl(b)) + '">淹れた記録をつける(別アプリ coftech)</a></div>';
-    h += '<div class="sm" style="margin-top:6px">coftech の新しい記録の画面が開き、この豆の銘柄・産地・焙煎度などが入った状態で始まります。</div>';
-    h += '<div class="row"><button class="btn danger" data-b="del">この豆の記録を削除</button></div></div>';
-    var d = $('bdetail'); d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
-    document.body.style.overflow = 'hidden';
-  }
-  function closeBeanDetail() { $('bdetail').hidden = true; document.body.style.overflow = ''; bdetailId = null; }
-  document.addEventListener('click', function (e) {
-    var c = e.target.closest('[data-bopen]'); if (!c) return;
-    beanBack = null;
-    if (!$('detail').hidden) { beanBack = detailId; closeDetail(); }   // 店の画面から開いたときは、戻ると店の画面になる
-    openBeanDetail(c.dataset.bopen);
-  });
-  $('bdetail').addEventListener('click', function (e) {
-    var t = e.target.closest('[data-b]'); if (!t) return;
-    var a = t.dataset.b, b = find(bdetailId);
-    if (a === 'close') { var shop = beanBack; beanBack = null; closeBeanDetail(); if (shop && find(shop)) openDetail(shop); }
-    else if (a === 'edit') { var id = bdetailId; closeBeanDetail(); openBean(id); }
-    else if (a === 'shop') { var bean = bdetailId; closeBeanDetail(); openDetail(t.dataset.id); detailBack = bean; }
-    else if (a === 'del' && b && confirm('「' + bagTitle(b) + '」の記録を削除します。よろしいですか?')) {
-      items = items.filter(function (x) { return x.id !== b.id; }); save(); closeBeanDetail(); render(); toast('削除しました', function () { restore(b); });
-    }
-  });
-
-  /* 豆の編集 */
-  var bd = null, bdSnap = '';
-  var BFIELDS = [['bBean', 'bean_name'], ['bRoastery', 'roastery'], ['bOrigin', 'origin'], ['bVariety', 'variety'], ['bProcess', 'process'], ['bRoast', 'roast'], ['bRoastDate', 'roast_date'], ['bDate', 'date'], ['bShop', 'shop'], ['bMemo', 'memo']];
-  function bState() { return JSON.stringify([BFIELDS.map(function (p) { return $(p[0]).value; }), $('bGrams').value, $('bPrice').value, bd && bd.again, bd && bd.photo]); }
-  function drawBagPhoto() {
-    $('bPhotoBox').innerHTML = bd.photo
-      ? '<div class="photos"><div class="pt"><img src="' + esc(bd.photo) + '" alt=""><button type="button" class="px" data-bpdel="1" aria-label="写真を外す">×</button></div></div>'
-      : '<button type="button" class="photoin empty" data-bpadd="1">タップして写真を選ぶ</button>';
-  }
-  function drawAgain() { document.querySelectorAll('#bAgainSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.again === (bd.again || '')); }); }
-  function openBean(id) {
-    var src = id ? find(id) : null;
-    bd = src ? JSON.parse(JSON.stringify(src)) : blankBag();
-    bd._isNew = !src;
-    $('bTitle').textContent = src ? '豆の記録を編集' : '買った豆を記録';
-    BFIELDS.forEach(function (p) { $(p[0]).value = bd[p[1]] || ''; });
-    if (bd.roast && ROASTS.indexOf(bd.roast) < 0) $('bRoast').value = '';
-    $('bGrams').value = bd.grams || ''; $('bPrice').value = bd.price || '';
-    loginNotes(); $('bLabelMsg').textContent = ''; $('bLabelPick').innerHTML = '';
-    var roasteries = [];
-    items.forEach(function (x) { if (isBag(x) && x.roastery && roasteries.indexOf(x.roastery) < 0) roasteries.push(x.roastery); });
-    $('bRoasteries').innerHTML = roasteries.map(function (r) { return '<option value="' + esc(r) + '">'; }).join('');
-    $('shopNames').innerHTML = groupShops(items.filter(isVisit)).map(function (v) { return '<option value="' + esc(v[0].name) + '">'; }).join('');
-    drawBagPhoto(); drawAgain();
-    $('beditor').hidden = false; $('beditor').scrollTop = 0; document.body.style.overflow = 'hidden';
-    bdSnap = bState();
-  }
-  function closeBean() { $('beditor').hidden = true; document.body.style.overflow = ''; bd = null; }
-  $('bCancel').addEventListener('click', function () {
-    if (!(bState() === bdSnap || confirm('編集を閉じます。保存していない内容は消えます。'))) return;
-    var back = bd && !bd._isNew ? bd.id : null; closeBean();
-    if (back && find(back)) openBeanDetail(back);   // 豆の画面から編集に来たときは、そこへ戻る
-  });
-  $('bAgainSeg').addEventListener('click', function (e) { var x = e.target.closest('[data-again]'); if (!x) return; bd.again = x.dataset.again; drawAgain(); });
-  $('bPhotoBox').addEventListener('click', function (e) {
-    if (e.target.closest('[data-bpadd]')) $('bPhotoFile').click();
-    else if (e.target.closest('[data-bpdel]')) { bd.photo = ''; drawBagPhoto(); }
-  });
-  $('bPhotoFile').addEventListener('change', function (e) {
-    var f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f || !bd) return;
-    var draft = bd;
-    shrinkPhoto(f).then(function (u) { if (bd === draft && u) { bd.photo = u; drawBagPhoto(); } });
-  });
-  /* ラベルの写真から入れる(カフェの「豆の袋・メニューの写真から入力」と同じ中継の関数を使う) */
-  var bagBeans = [];
-  function applyBag(x) {
-    var put = [];
-    function set(id, v, label) { if (v) { $(id).value = v; put.push(label); } }
-    set('bBean', x.name, '銘柄'); set('bRoastery', x.roaster, 'ロースター'); set('bOrigin', x.origin, '産地');
-    set('bVariety', x.variety, '品種'); set('bProcess', x.process, '精製');
-    if (x.roast && ROASTS.indexOf(x.roast) >= 0) set('bRoast', x.roast, '焙煎度');
-    if (/^\d{4}-\d{2}-\d{2}$/.test(x.roast_date || '')) set('bRoastDate', x.roast_date, '焙煎日');
-    var extras = [];
-    if (x.producer) extras.push('生産者: ' + x.producer);
-    if (x.notes && x.notes.length) extras.push('フレーバー: ' + x.notes.join('、'));
-    var memo = $('bMemo').value, add = extras.filter(function (l) { return memo.indexOf(l) < 0; });
-    if (add.length) { $('bMemo').value = memo + (memo.trim() ? '\n' : '') + add.join('\n'); put.push('メモ'); }
-    $('bLabelPick').innerHTML = '';
-    $('bLabelMsg').style.color = '';
-    $('bLabelMsg').textContent = put.length ? '入れました: ' + put.join('、') + '。読み違いがないか確かめてください。' : '入れられる項目がありませんでした。';
-  }
-  $('bLabelBtn').addEventListener('click', function () {
-    if (!window.Sync || !Sync.isLoggedIn()) { var m = $('bLabelMsg'); m.style.color = '#b3261e'; m.textContent = '写真の読み取りには、ログインが必要です(統計画面の「クラウド同期」でログインしてください)。'; return; }
-    $('bLabelFile').click();
-  });
-  $('bLabelFile').addEventListener('change', function (e) {
-    var f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f || !bd) return;
-    var msg = $('bLabelMsg'), btn = $('bLabelBtn'), draft = bd;
-    msg.style.color = ''; msg.textContent = '読み取り中…(10秒ほどかかります)'; btn.disabled = true; $('bLabelPick').innerHTML = '';
-    if (!bd.photo) shrinkPhoto(f).then(function (u) { if (bd === draft && u && !bd.photo) { bd.photo = u; drawBagPhoto(); } });   // 袋の写真がまだなら、この写真を使う
-    shrinkImage(f, 1800).then(function (image) { return Sync.callFn('read-photo', { kind: 'coffee', image: image, mime: 'image/jpeg' }); })
-      .then(function (res) {
-        if (bd !== draft) return;
-        if (!Array.isArray(res.beans)) { msg.style.color = '#b3261e'; msg.textContent = '中継の関数が古いようです(Supabase の「read-photo」を、新しい内容に更新してください)。'; return; }
-        bagBeans = res.beans;
-        if (!bagBeans.length) { msg.textContent = '豆の情報が見つかりませんでした。ラベルの文字がはっきり写っているか確かめてください。'; return; }
-        if (bagBeans.length === 1) { applyBag(bagBeans[0]); return; }
-        msg.textContent = bagBeans.length + '件見つかりました。この袋の豆を選んでください。';
-        $('bLabelPick').innerHTML = bagBeans.map(function (x, i) {
-          return '<button type="button" class="chip" data-bpick="' + i + '">' + esc(([x.roaster, x.name || x.origin].filter(Boolean).join(' ') || ('豆' + (i + 1))).slice(0, 24)) + '</button>';
-        }).join('');
-      })
-      .catch(function (err) { if (bd !== draft) return; msg.style.color = '#b3261e'; msg.textContent = err.message === 'NOAUTH' ? 'ログインが必要です。' : '読み取れませんでした:' + err.message + (err.detail ? '(' + err.detail + ')' : ''); })
-      .then(function () { btn.disabled = false; });
-  });
-  $('bLabelPick').addEventListener('click', function (e) { var x = e.target.closest('[data-bpick]'); if (x) applyBag(bagBeans[Number(x.dataset.bpick)]); });
-  $('bSave').addEventListener('click', function () {
-    BFIELDS.forEach(function (p) { bd[p[1]] = $(p[0]).value.trim(); });
-    bd.grams = Math.max(0, Math.round(Number($('bGrams').value) || 0)); bd.price = Math.max(0, Math.round(Number($('bPrice').value) || 0));
-    if (!bd.bean_name && !bd.origin && !bd.roastery && !bd.shop) { toast('銘柄・産地・ロースター・買った店のどれかを入れてください'); $('bBean').focus(); return; }
-    var isNew = bd._isNew; delete bd._isNew;
-    if (!isNew && !find(bd.id)) {   // 編集中に、別の端末で消した結果が同期で届いた場合
-      if (!confirm('この豆の記録は、別の端末で削除されていました。いま編集した内容で、もう一度保存しますか?')) { bd._isNew = isNew; return; }
-      isNew = true;
-    }
-    var before = items.slice();
-    if (isNew) items.push(bd); else items = items.map(function (x) { return x.id === bd.id ? bd : x; });
-    if (!save()) { items = before; bd._isNew = isNew; return; }
-    var id = bd.id; closeBean(); setTab('beans'); if (!isNew) openBeanDetail(id);
-    toast(storageRatio() > 0.8 ? '保存しました。保存容量が残り少なくなっています(統計の画面で確かめられます)' : '保存しました');
-  });
-
   function render() {
-    if (tab === 'list') renderList(); else if (tab === 'want') renderWant(); else if (tab === 'beans') renderBeans(); else if (tab === 'map') renderMap(); else if (tab === 'stats') renderStats();
+    if (tab === 'list') renderList(); else if (tab === 'want') renderWant(); else if (tab === 'map') renderMap(); else if (tab === 'stats') renderStats();
   }
   load(); setTab('list');
 
@@ -2272,12 +1979,14 @@
   var INTRO_KEY = 'cafe-note-intro';
   function exRow(a, b) { return '<div class="visit"><span class="when">' + a + '</span><span class="meta">' + b + '</span></div>'; }
   var INTRO = [
-    { title: '行ったカフェを残す', text: '店名だけでも保存できます。評価、頼んだものと値段、写真(4枚まで)、メモも一緒に残せます。行きたい店は別の一覧に入ります。',
-      ex: function () { return '<div class="sm">記録の例</div>' + exRow('喫茶 みほん', '★★★★☆ ・ 下北沢') + exRow('ブレンド', '550円'); } },
-    { title: '同じ店は1つにまとまる', text: 'また行ったら「また来た」から記録します。店の画面に過去の訪問が並び、前に頼んだものも選ぶだけで入ります。',
-      ex: function () { return '<div class="sm">この店の記録の例(2回)</div>' + exRow('2回目', 'カフェラテ') + exRow('1回目', 'ブレンド、チーズケーキ'); } },
-    { title: '入力は少なく', text: '「近くのカフェから選ぶ」で、店名と地図の位置が入ります。ログインすると、レシートの写真から注文と値段も読み取れます。記録はこの端末に保存されます。',
-      ex: function () { return '<div class="sm">近くのカフェの例</div>' + exRow('喫茶 みほん', '約40m ・ 記録2回') + exRow('みほん珈琲店', '約120m'); } }
+    { title: '記録のしかた', text: '店名だけでも保存できます。評価、頼んだもの、値段、写真は、あとから足せます。同じ店にまた行ったら「また来た」から記録すると、1つの店にまとまります。',
+      ex: function () { return '<div class="sm">この店の記録の例(2回)</div>' + exRow('喫茶 みほん', '★★★★☆ ・ 下北沢') + exRow('2回目', 'カフェラテ') + exRow('1回目', 'ブレンド、チーズケーキ'); } },
+    { title: '店の探し方', text: '「近くのカフェから選ぶ」を押すと、いまいる場所に近い店から選べて、店名と地図の位置が入ります。駅やエリアを入れて、その近くから探すこともできます。',
+      ex: function () { return '<div class="sm">近くのカフェの例</div>' + exRow('喫茶 みほん', '約40m ・ 記録2回') + exRow('みほん珈琲店', '約120m'); } },
+    { title: '地図', text: '行った店と行きたい店が、地図に丸で出ます。ひし形は、まだ記録していないコーヒー店で、中が塗ってあるのは、店のページでスペシャルティと確かめた店です。上の欄で店名や駅名を探せて、「現在地」で自分の場所に戻れます。',
+      ex: function () { return '<div class="sm">地図の目印</div>' + exRow('丸', '記録した店') + exRow('ひし形(塗り)', 'スペシャルティと確かめた店') + exRow('ひし形(白)', 'そのほかのコーヒー店'); } },
+    { title: '記録の保存場所', text: 'ログインしなくても使えます。そのときの記録は、この端末のブラウザの中だけに残り、データを消すと一緒に消えます。ログインすると、ほかの端末でも同じ記録を見られて、写真の読み取り(1日10回まで)も使えます。新規登録には招待コードが要ります。',
+      ex: function () { return '<div class="sm">記録の置き場所</div>' + exRow('ログインなし', 'この端末の中だけ') + exRow('ログインあり', 'ほかの端末ともそろう') + exRow('控え', '統計の「書き出す」でファイルに'); } }
   ];
   var introAt = 0;
   function drawIntro() {
@@ -2320,10 +2029,6 @@
         if (detailId != null && !$('detail').hidden) {
           if (find(detailId)) { var top = $('detail').scrollTop; openDetail(detailId); $('detail').scrollTop = top; }   // 読んでいた位置はそのまま
           else { closeDetail(); toast('見ていた記録は、別の端末で削除されました'); }
-        }
-        if (bdetailId != null && !$('bdetail').hidden) {
-          if (find(bdetailId)) { var btop = $('bdetail').scrollTop; openBeanDetail(bdetailId); $('bdetail').scrollTop = btop; }
-          else { closeBeanDetail(); toast('見ていた豆の記録は、別の端末で削除されました'); }
         }
       }
     });
