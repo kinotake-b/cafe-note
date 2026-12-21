@@ -1076,7 +1076,7 @@
   var spots = null, spotsP = null;
   function loadSpots() {
     if (!spotsP) spotsP = fetch('coffee-spots.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      spots = (d.shops || []).map(function (x) { return { osm: x.osm, name: x.name, base: x.name, lat: x.lat, lng: x.lng, judge: x.judge, chain: false }; });
+      spots = (d.shops || []).map(function (x) { return { osm: x.osm, name: x.name, base: x.name, lat: x.lat, lng: x.lng, judge: x.judge, chain: false, alt: x.alt || [] }; });   // alt: 検索用の別名(英語名・日本語名・読み)
       return spots;
     }).catch(function () { spotsP = null; spots = spots || []; return spots; });   // 読めなかったら、次に開いたときに読み直す
     return spotsP;
@@ -1789,27 +1789,82 @@
   /* 店名を比べるための形にそろえる: 全角半角・大文字小文字(NFKC)、カタカナ→ひらがな、空白と記号を外す。
      「珈琲」「こーひー」「coffee」は同じ言葉として扱う */
   function fold(t) {
-    return norm(t).replace(/[\u30a1-\u30f6]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); })
-      .replace(/[・·'’.,&!?\-_/()\[\]「」『』]/g, '').replace(/珈琲|こーひー|coffee/g, '§');
+    return norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')   // café → cafe(日本語の濁点は残す)
+      .replace(/[\u30a1-\u30f6]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); })
+      .replace(/[・·'’.,、。&!?#:;+\-_/()\[\]「」『』]/g, '')
+      .replace(/珈琲|こーひー|coffee|cafe|かふぇ|喫茶/g, '§')   // 同じ意味の言葉は同じ印にする
+      .replace(/焙煎所|ろーすたーず|ろーすたりー|ろーすたー|roastery|roasters|roaster/g, '¤');
   }
+  /* 読みのキー: ひらがなをローマ字にして、書き方のゆれ(shi/si、chi/ti、tsu/tu、ou/oo/o、l/r、f/h、v/b など)をそろえる。
+     「ほりぐち」も「Horiguchi」も horiguti になる。漢字はそのまま残る */
+  var KANA = {};
+  'あa いi うu えe おo かka きki くku けke こko さsa しsi すsu せse そso たta ちti つtu てte とto なna にni ぬnu ねne のno はha ひhi ふhu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じzi ずzu ぜze ぞzo だda ぢzi づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ゔbu ぁa ぃi ぅu ぇe ぉo ゃya ゅyu ょyo ゎwa'
+    .split(' ').forEach(function (p) { KANA[p[0]] = p.slice(1); });
+  function roma(t) {
+    var s = fold(t), out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i], nx = s[i + 1], r = KANA[ch];
+      if (ch === 'っ' || ch === 'ー') continue;   // 小さい「っ」と伸ばす音は、ゆれが大きいので外す
+      if (r === undefined) { out += ch; continue; }
+      if (nx && /[ぁぃぅぇぉ]/.test(nx) && r.length > 1) { out += r.slice(0, -1) + KANA[nx]; i++; continue; }   // ふぁ・ゔぁ など
+      if (nx && /[ゃゅょ]/.test(nx) && r.length > 1) { out += r.slice(0, -1) + KANA[nx]; i++; continue; }   // きゃ → kya
+      out += r;
+    }
+    return out.replace(/§/g, 'kohi').replace(/¤/g, 'rosuta')   // 言い換えの印は音にもどす(「coffe」のような打ち間違いも近い綴りで拾えるように)
+      .replace(/tch/g, 'ch').replace(/sh(?=[aueo])/g, 'sy').replace(/shi/g, 'si').replace(/ch(?=[aueo])/g, 'ty').replace(/chi/g, 'ti')
+      .replace(/j(?=[aueo])/g, 'zy').replace(/ji/g, 'zi').replace(/tsu/g, 'tu').replace(/f/g, 'h').replace(/v/g, 'b').replace(/l/g, 'r')
+      .replace(/ck/g, 'k').replace(/c(?=[aou])/g, 'k').replace(/m(?=[bp])/g, 'n').replace(/([b-df-hj-np-tv-z])\1+/g, '$1')
+      .replace(/oh(?![aeiouy])/g, 'o').replace(/ou|oo/g, 'o').replace(/uu/g, 'u').replace(/aa/g, 'a').replace(/ii/g, 'i').replace(/ee/g, 'e');
+  }
+  /* 打ち間違いの近さ: p を t のどこかの部分と比べたときの、最小の文字の違い(足す・消す・置きかえ)の数 */
+  function nearDist(p, t) {
+    var prev = [], cur = [], i, j;
+    for (i = 0; i <= p.length; i++) prev[i] = i;
+    var best = p.length;
+    for (j = 1; j <= t.length; j++) {
+      cur = [0];
+      for (i = 1; i <= p.length; i++) cur[i] = Math.min(prev[i] + 1, cur[i - 1] + 1, prev[i - 1] + (p[i - 1] === t[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[p.length]); prev = cur;
+    }
+    return best;
+  }
+  /* 店の名前(別名も)と打った文字を比べて、合い方の段階を返す。0=完全一致 1=先頭一致 2=部分一致 3=読み一致 4以上=近い綴り。合わなければ -1 */
+  function matchTier(names, q, keys) {
+    var fq = fold(q), rq = roma(q);
+    if (!fq) return -1;
+    var f = keys.f, r = keys.r, k, i;
+    if (f.indexOf(fq) >= 0) return 0;
+    if (f.some(function (x) { return x.indexOf(fq) === 0; })) return 1;
+    if (f.some(function (x) { return x.indexOf(fq) > 0; })) return 2;
+    if (rq.length >= 2 && r.some(function (x) { return x.indexOf(rq) >= 0; })) return 3;
+    k = rq.length >= 11 ? 2 : rq.length >= 5 ? 1 : 0;   // 短い文字で打ち間違いまで許すと、関係のない店が増えるので
+    if (!k) return -1;
+    var best = k + 1;
+    for (i = 0; i < r.length; i++) best = Math.min(best, nearDist(rq, r[i]));
+    return best <= k ? 3 + best : -1;
+  }
+  function nameKeys(names) { return { f: names.map(fold), r: names.map(roma) }; }
   /* 通信せずに分かる分: 自分の記録と、アプリに入っている店の一覧。名前の頭から合う店、自分の記録、地図の真ん中に近い店の順 */
   function localHits(q) {
-    var n = fold(q), out = [], mid = map ? map.getCenter() : null;
-    if (!n) return out;
-    function push(c, name) {
-      var f = fold(name), at = f.indexOf(n); if (at < 0) return;
+    var out = [], mid = map ? map.getCenter() : null;
+    if (!fold(q)) return out;
+    function push(c, keys) {
+      var tier = matchTier(null, q, keys); if (tier < 0) return;
       var d = mid ? meters({ lat: mid.lat, lng: mid.lng }, c) : 0;
       if (mid) c.far = '地図の真ん中から' + farText(d);   // 候補の一覧だけに出す。同じ名前の店(チェーンの別の店など)を見分けられるように
-      c.rank = (at === 0 ? 0 : 1) * 4 + (c.rec ? 0 : 2) + Math.min(1, d / 2e6); out.push(c);
+      c.fuzzy = tier >= 4;
+      c.rank = tier * 4 + (c.rec ? 0 : 2) + Math.min(1, d / 2e6); out.push(c);
     }
     ownShops().forEach(function (v) {
       var at = null; v.some(function (x) { if (x.lat != null) at = x; return !!at; });
-      if (at) push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] }, v[0].name);
+      if (at) push({ name: v[0].name, lat: at.lat, lng: at.lng, meta: v[0].status === 'want' ? '行きたい' : '行った', shop: true, rec: v[0] }, nameKeys([v[0].name]));
     });
     freeSpots().forEach(function (c) {
-      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true, spec: isSpec(c) }, c.name);
+      if (!c.keys) c.keys = nameKeys([c.name].concat(c.alt || []));   // 一覧の店は、比べるための形を1回だけ作っておく
+      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true, spec: isSpec(c) }, c.keys);
     });
-    return out.sort(function (a, b) { return a.rank - b.rank; });
+    var fz = 0;   // 近い綴りだけで合った候補は、3件まで
+    return out.sort(function (a, b) { return a.rank - b.rank; }).filter(function (c) { return !c.fuzzy || ++fz <= 3; });
   }
   /* 打つたびの候補。アプリの中にあるものだけから出し、外には問い合わせない(地図サービスの規約で、打つたびの問い合わせは禁止)。
      日本語の変換中は、まだローマ字のままの末尾を外して比べる。変換中に候補が出たり消えたりしないように */
