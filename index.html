@@ -273,7 +273,7 @@
 <div class="page">
   <!-- 記録 -->
   <section class="view on" id="v-list">
-    <div class="head"><h1>Cafe Note</h1><button type="button" class="btn line small" id="btnIntroTop">使い方</button></div>
+    <div class="head"><h1>Cafe Note</h1><div style="display:flex;gap:8px"><button type="button" class="btn line small" id="btnLoginTop">ログイン・登録</button><button type="button" class="btn line small" id="btnIntroTop">使い方</button></div></div>
     <input id="q" type="search" placeholder="店名・エリア・飲み物・メモで探す">
     <div class="filters">
       <select id="fRate"><option value="0">評価: すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
@@ -1937,6 +1937,7 @@
     $('stats').innerHTML = h;
   }
   function render() {
+    $('btnLoginTop').hidden = !!(window.Sync && Sync.isLoggedIn());   // ログイン済みなら、入口のボタンは出さない
     if (tab === 'list') renderList(); else if (tab === 'want') renderWant(); else if (tab === 'map') renderMap(); else if (tab === 'stats') renderStats();
   }
   load(); setTab('list');
@@ -1963,7 +1964,7 @@
       ex: function () { return '<div class="sm" style="margin-bottom:8px">店の画面のボタン</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' + exBtn('Instagram') + exBtn('ホームページ') + exBtn('地図アプリで開く') + '</div>'; } },
     { title: '地図', text: '記録した店は、地図に丸で出ます。ひし形は、まだ記録していないコーヒー店です。中が塗ってあるのは、産地や焙煎にこだわる「スペシャルティコーヒー」の店です。上の欄で店名や駅名を探せて、「現在地」で自分の場所に移れます。',
       ex: function () { return '<div style="position:relative;height:200px;margin:-12px -14px;background:#ebeae8;overflow:hidden"><i style="position:absolute;left:-10%;top:38%;width:130%;height:7px;background:#fff;transform:rotate(-8deg)"></i><i style="position:absolute;left:30%;top:-10%;width:7px;height:130%;background:#fff;transform:rotate(12deg)"></i>' + exPin(6, 12, EX_DOT, '記録した店') + exPin(36, 46, exDia(true), 'スペシャルティコーヒーの店') + exPin(8, 76, exDia(false), 'そのほかのコーヒー店') + '</div>'; } },
-    { title: '記録の保存場所', text: 'ログインしなくても使えます。ただ、その場合の記録はこの端末の中にしかなく、ブラウザのデータを消すと一緒に消えます。ログインすると、ほかの端末でも同じ記録が見られます。新規登録には招待コードが要ります。',
+    { title: '記録の保存場所', text: 'ログインしなくても使えます。ただ、その場合の記録はこの端末の中にしかなく、ブラウザのデータを消すと一緒に消えます。ログインは、記録の画面の右上の「ログイン・登録」から。ログインすると、ほかの端末でも同じ記録が見られます。新規登録には招待コードが要ります。',
       ex: function () { return '<div style="display:flex;align-items:center;gap:12px;padding:2px 0 10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div><b>ログインなし</b><div class="sm">この端末の中だけ。データを消すと消える</div></div></div><div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 5h20M18 1l4 4-4 4M22 9H2M6 5L2 9l4 4" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div style="margin-left:4px"><b>ログインあり</b><div class="sm">ほかの端末でも見られる</div></div></div>'; } }
   ];
   var introAt = 0;
@@ -1988,6 +1989,7 @@
   $('introNext').addEventListener('click', function () { if (introAt < INTRO.length - 1) { introAt++; drawIntro(); } else closeIntro(); });
   $('btnIntro').addEventListener('click', openIntro);
   $('btnIntroTop').addEventListener('click', openIntro);
+  $('btnLoginTop').addEventListener('click', function () { setTab('stats'); setTimeout(function () { $('syncBox').scrollIntoView({ block: 'start' }); }, 50); });   // ログインの欄は統計の画面にあるので、そこまで運ぶ
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('intro').hidden) closeIntro(); });
   try { if (!localStorage.getItem(INTRO_KEY)) openIntro(); } catch (e) {}
   if (window.Sync) {
