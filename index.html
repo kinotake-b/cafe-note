@@ -273,7 +273,7 @@
 <div class="page">
   <!-- 記録 -->
   <section class="view on" id="v-list">
-    <div class="head"><h1>Cafe Note</h1><span class="sm" id="listCount"></span></div>
+    <div class="head"><h1>Cafe Note</h1><button type="button" class="btn line small" id="btnIntroTop">使い方</button></div>
     <input id="q" type="search" placeholder="店名・エリア・飲み物・メモで探す">
     <div class="filters">
       <select id="fRate"><option value="0">評価: すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
@@ -643,7 +643,6 @@
       if (sort === 'name') return a[0].name.localeCompare(b[0].name, 'ja');
       return byNewest(a[0], b[0]);
     });
-    $('listCount').textContent = visited.length ? (rows.length < shops.length ? rows.length + ' / ' : '') + shops.length + '軒・' + visited.length + '回' : '';
     var used = [];
     visited.forEach(function (it) { (it.tags || []).forEach(function (t) { if (used.indexOf(t) < 0) used.push(t); }); });
     if (tagFilter && used.indexOf(tagFilter) < 0) tagFilter = '';
@@ -1946,15 +1945,26 @@
      一度閉じたら出さない。統計画面の「使い方をもう一度見る」から開き直せる。上の枠の中身は見本(保存はしない) */
   var INTRO_KEY = 'cafe-note-intro';
   function exRow(a, b) { return '<div class="visit"><span class="when">' + a + '</span><span class="meta">' + b + '</span></div>'; }
+  /* 説明の上の見本は、実際の画面の部品を小さくして並べる(文字の行だけだと、どの画面のことか伝わらないため) */
+  function exBtn(t) { return '<span class="btn line" style="min-height:34px;padding:0 12px;font-size:13px">' + t + '</span>'; }
+  function exTile(name, n, meta) { return '<div style="flex:1;min-width:0"><div style="height:80px;background:#ebeae8;position:relative"><b style="position:absolute;left:8px;bottom:6px;font-size:15px">' + name + '</b></div><div class="stars" style="font-size:13px;margin-top:4px">' + starsHtml(n) + '</div><div class="sm">' + meta + '</div></div>'; }
+  function exDia(fill) { return '<i style="display:inline-block;width:12px;height:12px;transform:rotate(45deg);background:' + (fill ? 'var(--sub)' : '#fff') + ';border:' + (fill ? '2px solid #fff' : '2.5px solid var(--sub)') + ';' + (fill ? 'outline:1px solid var(--sub)' : '') + '"></i>'; }
+  function exPin(x, y, mark, label) { return '<div style="position:absolute;left:' + x + '%;top:' + y + '%;display:flex;align-items:center;gap:8px"><span style="display:grid;place-items:center;width:20px;height:20px">' + mark + '</span><span style="background:#fff;padding:2px 8px;font-size:12px;border-radius:3px;white-space:nowrap">' + label + '</span></div>'; }
+  var EX_DOT = '<i style="display:block;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2.5px solid #fff;box-shadow:0 0 0 1px var(--accent)"></i>';
+  function exDevice(w, h, on) { return '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="6" fill="#fff" stroke="var(--ink)" stroke-width="1.6"/><path d="M8 ' + (h * 0.3) + 'h' + (w - 16) + 'M8 ' + (h * 0.5) + 'h' + (w - 16) + 'M8 ' + (h * 0.7) + 'h' + (w * 0.4) + '" stroke="' + (on ? 'var(--ink)' : 'var(--sub)') + '" stroke-width="1.6" stroke-linecap="round"/>'; }
   var INTRO = [
-    { title: '記録のしかた', text: '店名だけでも保存できます。評価、頼んだもの、値段、写真は、あとから足せます。同じ店にまた行ったら「また来た」から記録すると、1つの店にまとまります。',
-      ex: function () { return '<div class="sm">この店の記録の例(2回)</div>' + exRow('喫茶 みほん', '★★★★☆ ・ 下北沢') + exRow('2回目', 'カフェラテ') + exRow('1回目', 'ブレンド、チーズケーキ'); } },
-    { title: '店の探し方', text: '「近くのカフェから選ぶ」を押すと、いまいる場所に近い店から選べて、店名と地図の位置が入ります。駅やエリアを入れて、その近くから探すこともできます。',
-      ex: function () { return '<div class="sm">近くのカフェの例</div>' + exRow('喫茶 みほん', '約40m ・ 記録2回') + exRow('みほん珈琲店', '約120m'); } },
-    { title: '地図', text: '行った店と行きたい店が、地図に丸で出ます。ひし形は、まだ記録していないコーヒー店で、中が塗ってあるのは、店のページでスペシャルティと確かめた店です。上の欄で店名や駅名を探せて、「現在地」で自分の場所に戻れます。',
-      ex: function () { return '<div class="sm">地図の目印</div>' + exRow('丸', '記録した店') + exRow('ひし形(塗り)', 'スペシャルティと確かめた店') + exRow('ひし形(白)', 'そのほかのコーヒー店'); } },
-    { title: '記録の保存場所', text: 'ログインしなくても使えます。そのときの記録は、この端末のブラウザの中だけに残り、データを消すと一緒に消えます。ログインすると、ほかの端末でも同じ記録を見られて、写真の読み取り(1日10回まで)も使えます。新規登録には招待コードが要ります。',
-      ex: function () { return '<div class="sm">記録の置き場所</div>' + exRow('ログインなし', 'この端末の中だけ') + exRow('ログインあり', 'ほかの端末ともそろう'); } }
+    { title: '記録のしかた', text: '右下の「＋ 追加」から、行ったカフェを記録します。店名だけでも保存できます。',
+      ex: function () { return '<div style="display:flex;gap:10px">' + exTile('喫茶 みほん', 4, '下北沢 ・ 12/18') + exTile('みほん珈琲店', 3, '渋谷 ・ 12/10') + '</div><div style="text-align:right;margin-top:8px"><span class="btn" style="min-height:36px;padding:0 14px;background:var(--accent);color:#fff;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25)">＋ 追加</span></div>'; } },
+    { title: 'くわしく残す', text: '評価、頼んだもの、値段、写真は、あとから足せます。同じ店にまた行ったら、店の画面の「また来た」を押すと、2回目として並びます。',
+      ex: function () { return '<div style="font-weight:600;font-size:16px">喫茶 みほん</div><div class="stars" style="font-size:13px">' + starsHtml(4) + '</div>' + exRow('2回目 ・ 12/18', 'カフェラテ ・ ¥620') + exRow('1回目 ・ 12/04', 'ブレンド、チーズケーキ') + '<div style="margin-top:6px;text-align:right">' + exBtn('また来た') + '</div>'; } },
+    { title: '店の探し方', text: '「＋ 追加」を押して出る画面の「近くのカフェから選ぶ」で、いまいる場所に近い店が並びます。選ぶと、店名と地図の位置が入ります。',
+      ex: function () { return '<div>' + exBtn('近くのカフェから選ぶ') + '</div><div style="margin-top:8px">' + exRow('喫茶 みほん', '約40m ・ 記録2回') + exRow('みほん珈琲店', '約120m') + '</div>'; } },
+    { title: 'Instagramとホームページ', text: '店の記録には、Instagramとホームページも入れられます。ホームページを入れると、そこに載っているInstagramを自動で探します。店の画面のボタンから、どちらも開けます。「地図アプリで開く」を押すと、Googleマップでその店が開きます。',
+      ex: function () { return '<div class="sm" style="margin-bottom:8px">店の画面のボタン</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' + exBtn('Instagram') + exBtn('ホームページ') + exBtn('地図アプリで開く') + '</div>'; } },
+    { title: '地図', text: '記録した店は、地図に丸で出ます。ひし形は、まだ記録していないコーヒー店です。中が塗ってあるのは、産地や焙煎にこだわる「スペシャルティコーヒー」の店です。上の欄で店名や駅名を探せて、「現在地」で自分の場所に移れます。',
+      ex: function () { return '<div style="position:relative;height:200px;margin:-12px -14px;background:#ebeae8;overflow:hidden"><i style="position:absolute;left:-10%;top:38%;width:130%;height:7px;background:#fff;transform:rotate(-8deg)"></i><i style="position:absolute;left:30%;top:-10%;width:7px;height:130%;background:#fff;transform:rotate(12deg)"></i>' + exPin(6, 12, EX_DOT, '記録した店') + exPin(36, 46, exDia(true), 'スペシャルティコーヒーの店') + exPin(8, 76, exDia(false), 'そのほかのコーヒー店') + '</div>'; } },
+    { title: '記録の保存場所', text: 'ログインしなくても使えます。ただ、その場合の記録はこの端末の中にしかなく、ブラウザのデータを消すと一緒に消えます。ログインすると、ほかの端末でも同じ記録が見られます。新規登録には招待コードが要ります。',
+      ex: function () { return '<div style="display:flex;align-items:center;gap:12px;padding:2px 0 10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div><b>ログインなし</b><div class="sm">この端末の中だけ。データを消すと消える</div></div></div><div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 5h20M18 1l4 4-4 4M22 9H2M6 5L2 9l4 4" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div style="margin-left:4px"><b>ログインあり</b><div class="sm">ほかの端末でも見られる</div></div></div>'; } }
   ];
   var introAt = 0;
   function drawIntro() {
@@ -1977,6 +1987,7 @@
   $('introBack').addEventListener('click', function () { if (introAt) { introAt--; drawIntro(); } });
   $('introNext').addEventListener('click', function () { if (introAt < INTRO.length - 1) { introAt++; drawIntro(); } else closeIntro(); });
   $('btnIntro').addEventListener('click', openIntro);
+  $('btnIntroTop').addEventListener('click', openIntro);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('intro').hidden) closeIntro(); });
   try { if (!localStorage.getItem(INTRO_KEY)) openIntro(); } catch (e) {}
   if (window.Sync) {
