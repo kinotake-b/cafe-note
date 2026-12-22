@@ -335,12 +335,13 @@
 },
 {
 "osm": "node/13626398337",
-"name": "CONVERT COFFEE",
+"name": "COVERT COFFEE ROASTERY",
 "lat": 35.691925,
 "lng": 139.702844,
-"judge": "未判定",
+"judge": "スペシャルティ",
 "alt": [
-"コンバートコーヒー"
+"カバートコーヒーロースタリー",
+"コバートコーヒー"
 ]
 },
 {
@@ -2329,10 +2330,10 @@
 ]
 },
 {
-"osm": "gsi/redpoison-sagamino",
+"osm": "way/1230323593",
 "name": "REDPOISON Roastery",
-"lat": 35.473854,
-"lng": 139.427673,
+"lat": 35.473849,
+"lng": 139.427606,
 "judge": "スペシャルティ",
 "alt": [
 "レッドポイズン",
