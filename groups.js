@@ -24,6 +24,7 @@
     (kids || []).forEach(function (c) { if (c) el.appendChild(c); });
     return el;
   }
+  function log(val) { if (window.Log) Log.ev('group', val); }   // 利用ログ。操作の種類だけで、グループ名や店名は送らない
   function me() { var a = window.Sync && Sync.account(); return a ? a.id : null; }
   function showCode(c) { return c.replace(/(.{4})(?=.)/g, '$1 '); }
   /* 打ち間違いを直してから送る。コードは 0〜9 と A〜F だけなので、O は 0、I と L は 1 とみなす */
@@ -169,6 +170,7 @@
           throw new Error({ bad_code: 'このコードのグループは見つかりませんでした。作った人に、今のコードを聞いてください。', try_tomorrow: 'コードを試せるのは、1日10回までです。明日また試してください。',
             full: 'このグループは20人で、もういっぱいです。', too_many_groups: '入れるグループは5つまでです。' }[r && r.reason] || 'できませんでした。');
         }
+        log(join ? 'join' : 'create');
         return load().then(function () {
           if (page !== form) return;
           page = null; openGroup(r.group_id, from);
@@ -265,6 +267,7 @@
     act(function () {
       return Sync.api('DELETE', owner ? 'cafe_groups?id=eq.' + g.id : 'cafe_group_members?group_id=eq.' + g.id + '&user_id=eq.' + uid).then(load).then(function () {
         if (groupOf(g.id)) throw new Error(owner ? 'まだ消えていません。もう一度押してください。' : 'まだ抜けられていません。もう一度押してください。');
+        log('leave');
         toast(owner ? 'グループを消しました' : 'グループを抜けました');
       });
     });
@@ -388,13 +391,15 @@
       var stop = plan.some(function (x) { var s = shopOf(x); return s && rowsOf(s.ids).some(function (o) { return x.to.indexOf(o.group_id) < 0; }); });   // やめる店があり、まだ消せていない
       return Promise.resolve(flushing).then(load).then(function () {      // 相手や中身が変わっているかもしれないので、読み直してから決める
         if (page !== p) return;
-        var add = [], cut = [], fresh = {}, want = [];
+        var add = [], cut = [], fresh = {}, want = [], news = false, gone = false;
         plan.forEach(function (x) { var s = shopOf(x); if (s && !s.ids.length && x.to.length) fresh[x.rec] = newId(); });
         if (Object.keys(fresh).length && !app.setIds(fresh)) throw new Error('この端末に保存できませんでした。');
         plan.forEach(function (x) {
           var s = shopOf(x); if (!s) return;
           var id = s.ids[0], rows = rowsOf(s.ids), word = x.comment(rows);
           s.ids.forEach(forget);
+          if (x.to.some(function (g) { return !rows.some(function (o) { return o.group_id === g; }); })) news = true;
+          if (rows.some(function (o) { return x.to.indexOf(o.group_id) < 0; })) gone = true;
           rows.forEach(function (o) { if (x.to.indexOf(o.group_id) < 0 || o.share_id !== id) cut.push(o); });
           if (!x.lost) x.to.forEach(function (g) { add.push(row(s.card, g, id, word)); });
           want.push({ ids: s.ids, to: x.to });
@@ -406,6 +411,8 @@
             var ok = want.every(function (w) { var got = rowsOf(w.ids).map(function (x) { return x.group_id; }).sort().join(); return got === w.to.slice().sort().join(); });
             if (!ok) throw new Error('まだ選んだとおりになっていません。もう一度押してください。');
             shopsAt = 0;                                  // 地図のほうも、次に開いたら読み直す
+            if (news) log('share');
+            if (gone) log('unshare');
             if (page === p) { var m = done(); closeSheet(); if (p.kind === 'pick') openGroup(p.id, null); toast(m); }
           });
       }).catch(function (e) {
