@@ -515,7 +515,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="sync.js?v=5"></script>
-<script src="groups.js?v=3"></script>
+<script src="groups.js?v=4"></script>
 <script src="log.js?v=2"></script>
 <script>
 (function () {
@@ -1894,7 +1894,9 @@
     if (!sel && !pushed) { try { history.pushState({ cafeMap: 1 }, ''); pushed = true; } catch (e) { /* 「戻る」が効かないだけ */ } }
     sel = s; openShow(false); drawSheet(); if ($('mapSheet').hidden) return;
     $('sheetBody').scrollTop = 0; setSheet('half'); $('sheetTitle').focus({ preventScroll: true });
-    var p = selShop(); if (!p || p.lat == null || !map) return;
+    var p = selShop();
+    if (p && p.b && p.b.people.some(function (x) { return !x.me; })) log('group', 'friend');   // 友達が見せている店を開いた
+    if (!p || p.lat == null || !map) return;
     var pt = map.latLngToContainerPoint([p.lat, p.lng]), size = map.getSize(), low = size.y - sheetH('half');
     if (pt.x < 40 || pt.x > size.x - 40 || pt.y < 40 || pt.y > low - 30) map.panBy([pt.x - size.x / 2, pt.y - low / 2]);   // 欄や端に隠れる位置なら、見えている所の真ん中へ
   }
