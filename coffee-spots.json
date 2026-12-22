@@ -1,5 +1,5 @@
 {
-"license": "地図データ © OpenStreetMap contributors、ODbL(https://www.openstreetmap.org/copyright)。この一覧も ODbL で公開しています。",
+"license": "地図データ © OpenStreetMap contributors、ODbL(https://www.openstreetmap.org/copyright)。この一覧も ODbL で公開しています。osm が gsi/ で始まる店は OpenStreetMap に載っていない店で、位置は住所から国土地理院の住所検索で出したもの(出典: 国土地理院)",
 "area": "東京(渋谷・新宿・代々木・代々木公園・代々木八幡、大岡山・自由が丘)、京都、鎌倉と、東京都・神奈川県のスペシャルティの有名店。範囲の細かい決め方は元の一覧(app-research/specialty-list/)を参照",
 "made": "2026-12-23",
 "judge": "スペシャルティ=店自身のページで産地・精製・焙煎所の名前、または「スペシャルティ」の記載を確かめた店。準スペシャルティ・未判定はアプリでは「コーヒー店」として出す",
@@ -2227,6 +2227,150 @@
 "judge": "未判定",
 "alt": [
 "Life and coffee TOKYO"
+]
+},
+{
+"osm": "node/5455368500",
+"name": "Glitch",
+"lat": 35.693778,
+"lng": 139.7613,
+"judge": "スペシャルティ",
+"alt": [
+"グリッチコーヒー",
+"グリッチ"
+]
+},
+{
+"osm": "node/14163168396",
+"name": "Glitch TOKYO",
+"lat": 35.685265,
+"lng": 139.776151,
+"judge": "スペシャルティ",
+"alt": [
+"グリッチコーヒー",
+"グリッチ"
+]
+},
+{
+"osm": "node/5657612782",
+"name": "Single O",
+"lat": 35.698036,
+"lng": 139.803258,
+"judge": "スペシャルティ",
+"alt": [
+"Single O Ryōgoku Tasting Bar",
+"シングルオー"
+]
+},
+{
+"osm": "node/9920804690",
+"name": "Single O",
+"lat": 35.68413,
+"lng": 139.789337,
+"judge": "スペシャルティ",
+"alt": [
+"シングルオー"
+]
+},
+{
+"osm": "node/9175919909",
+"name": "バッハ",
+"lat": 35.72679,
+"lng": 139.800328,
+"judge": "準スペシャルティ",
+"alt": [
+"Cafe Bach",
+"カフェバッハ",
+"バッハコーヒー"
+]
+},
+{
+"osm": "node/4367486089",
+"name": "Cafe de l'ambre",
+"lat": 35.667926,
+"lng": 139.762287,
+"judge": "スペシャルティ",
+"alt": [
+"カフェ・ド・ランブル",
+"カフェドランブル"
+]
+},
+{
+"osm": "node/12270063801",
+"name": "Passage Coffee Nihombashi",
+"lat": 35.688017,
+"lng": 139.78238,
+"judge": "スペシャルティ",
+"alt": [
+"パッセージコーヒー",
+"日本橋"
+]
+},
+{
+"osm": "node/6895060985",
+"name": "Bear Pond",
+"lat": 35.663965,
+"lng": 139.66789,
+"judge": "未判定",
+"alt": [
+"ベアポンド",
+"ベアポンドエスプレッソ"
+]
+},
+{
+"osm": "node/13457858172",
+"name": "KOFFEE MAMEYA Kakeru",
+"lat": 35.676459,
+"lng": 139.804271,
+"judge": "スペシャルティ",
+"alt": [
+"コーヒーマメヤカケル",
+"マメヤ"
+]
+},
+{
+"osm": "gsi/redpoison-sagamino",
+"name": "REDPOISON Roastery",
+"lat": 35.473854,
+"lng": 139.427673,
+"judge": "スペシャルティ",
+"alt": [
+"レッドポイズン",
+"さがみ野"
+]
+},
+{
+"osm": "gsi/redpoison-yokohama",
+"name": "REDPOISON Yokohama",
+"lat": 35.463825,
+"lng": 139.610977,
+"judge": "スペシャルティ",
+"alt": [
+"レッドポイズン",
+"横浜"
+]
+},
+{
+"osm": "gsi/about-life-dogenzaka",
+"name": "ABOUT LIFE COFFEE BREWERS",
+"lat": 35.656715,
+"lng": 139.695816,
+"judge": "スペシャルティ",
+"alt": [
+"アバウトライフコーヒーブルワーズ",
+"道玄坂"
+]
+},
+{
+"osm": "gsi/koffee-mameya-omotesando",
+"name": "KOFFEE MAMEYA",
+"lat": 35.668369,
+"lng": 139.710922,
+"judge": "未判定",
+"alt": [
+"コーヒーマメヤ",
+"マメヤ",
+"表参道"
 ]
 }
 ],

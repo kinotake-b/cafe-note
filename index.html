@@ -297,7 +297,7 @@
     <div id="mapHits"></div>
     <div class="kinds" id="mapKinds" role="group" aria-label="地図に出す印(押すと出す・隠すが切り替わります)"></div>
     <div id="map"></div>
-    <p class="sm">ひし形は、まだ記録していないコーヒー店(いまは東京の渋谷・新宿・代々木と大岡山・自由が丘、京都、鎌倉と、東京・神奈川のスペシャルティの有名店だけ)。中が塗ってあるのは、店のページでスペシャルティと確かめた店です。地図データ © OpenStreetMap(ODbL)</p>
+    <p class="sm">ひし形は、まだ記録していないコーヒー店(いまは東京の渋谷・新宿・代々木と大岡山・自由が丘、京都、鎌倉と、東京・神奈川のスペシャルティの有名店だけ)。中が塗ってあるのは、店のページでスペシャルティと確かめた店です。地図データ © OpenStreetMap(ODbL)。OpenStreetMap にない一部の店の位置は、住所から国土地理院の住所検索で出しました(出典: 国土地理院)</p>
   </section>
 
   <!-- 統計 -->
@@ -1000,6 +1000,8 @@
     }).catch(function () { spotsP = null; spots = spots || []; return spots; });   // 読めなかったら、次に開いたときに読み直す
     return spotsP;
   }
+  /* osm 欄が gsi/ で始まる店は、OpenStreetMap にない店を住所から足したもの(仮の番号。地図サービスの番号とは合わない) */
+  function isGsi(c) { return !!(c && c.osm && c.osm.indexOf('gsi/') === 0); }
   function isSpec(c) { return c.judge === 'スペシャルティ'; }
   /* 並びは近い順。ただし近さの差が200m以内なら、店のページでこだわりを確かめた店(スペシャルティ・準)を上にする */
   function rankDist(c) { return c.dist - (c.judge === 'スペシャルティ' || c.judge === '準スペシャルティ' ? 200 : 0); }
@@ -1010,6 +1012,12 @@
     got.forEach(function (c) { if (c.osm) ids[c.osm] = c; });
     (spots || []).forEach(function (sp) {   // 一覧の店: 地図サービスの結果と同じ店なら判定だけ足す。なければ候補に足す
       if (ids[sp.osm]) { ids[sp.osm].judge = sp.judge; return; }
+      if (isGsi(sp)) {   // 住所から足した店は番号では合わせられないので、名前と距離で同じ店か見る
+        var sk = sp.keys || (sp.keys = nameKeys([sp.name].concat(sp.alt || [])));
+        var like = function (t) { return t >= 0 && t < 4; };   // 近い綴りまでは同じ店としない
+        var twin = got.filter(function (c) { return meters(c, sp) < 150 && (like(matchTier(null, c.name, sk)) || like(matchTier(null, sp.name, nameKeys([c.name])))); })[0];
+        if (twin) { twin.judge = sp.judge; return; }
+      }
       var d = meters(nearHere, sp); if (d <= 1000) got.push(Object.assign({}, sp, { area: '', web: '', insta: '', dist: d }));
     });
     var rest = got.map(asMine).filter(function (c) {
@@ -1030,7 +1038,7 @@
       + (nearDone && norm(typed).length >= 2 && !asked ? opt('web', '「' + esc(typed) + '」で地図を探す', '基準から3km以内を、地図サービスに問い合わせます') : '')
       + (typed ? (nearIsHere ? opt('here', '「' + esc(typed) + '」がない: いまの場所を、この店の場所にする', '店の中にいるときに使えます')
         : opt('area', '「' + esc(typed) + '」がない: 「' + esc(nearLabel) + '」のあたりを、この店の場所にする', '正確な場所ではなく、エリアの中心になります')) : '');
-    if (nearDone) $('nearMsg').textContent = nearItems.length ? '個人店を先に、' + from + '近い順で出しています。ない店は、店名を手で入力してください。(地図データ © OpenStreetMap)'
+    if (nearDone) $('nearMsg').textContent = nearItems.length ? '個人店を先に、' + from + '近い順で出しています。ない店は、店名を手で入力してください。(地図データ © OpenStreetMap' + (nearItems.some(isGsi) ? '、一部の店の位置は国土地理院' : '') + ')'
       : (typed ? (asked ? '「' + typed + '」は、地図で探しましたが、近くには見つかっていません。' : '「' + typed + '」に合う店は、いまの一覧にありません。')
         : (nearLabel ? '「' + nearLabel + '」の1km以内に見つかりませんでした。店名を手で入力してください。' : '1km以内に見つかりませんでした。店名を手で入力してください。'));
   }
@@ -1620,7 +1628,8 @@
     var pop = document.createElement('div'); pop.className = 'spot-pop';
     pop.innerHTML = '<b></b><div class="sm"></div><div class="row"><button type="button" class="btn primary small" data-s="want">行きたいに追加</button><button type="button" class="btn line small" data-s="rec">記録する</button></div>';
     pop.querySelector('b').textContent = c.name;
-    pop.querySelector('.sm').textContent = isSpec(c) ? 'スペシャルティ。店のページで、産地や焙煎所の名前、または「スペシャルティ」の記載を確かめた店' : 'コーヒー店。スペシャルティかは、店のページで確かめられていません';
+    pop.querySelector('.sm').textContent = (isSpec(c) ? 'スペシャルティ。店のページで、産地や焙煎所の名前、または「スペシャルティ」の記載を確かめた店' : 'コーヒー店。スペシャルティかは、店のページで確かめられていません')
+      + (isGsi(c) ? '。位置は住所から国土地理院の住所検索で出したもの(出典: 国土地理院)' : '');
     pop.addEventListener('click', function (e) {
       var b = e.target.closest('[data-s]'); if (!b) return;
       if (b.dataset.s === 'want') spotWant(c); else spotRecord(c);
@@ -1780,7 +1789,7 @@
     });
     freeSpots().forEach(function (c) {
       if (!c.keys) c.keys = nameKeys([c.name].concat(c.alt || []));   // 一覧の店は、比べるための形を1回だけ作っておく
-      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: isSpec(c) ? 'スペシャルティ' : 'コーヒー店', shop: true, spec: isSpec(c) }, c.keys);
+      push({ name: c.name, lat: c.lat, lng: c.lng, osm: c.osm, meta: (isSpec(c) ? 'スペシャルティ' : 'コーヒー店') + (isGsi(c) ? ' ・ 位置: 国土地理院' : ''), shop: true, spec: isSpec(c) }, c.keys);
     });
     var fz = 0;   // 近い綴りだけで合った候補は、3件まで
     return out.sort(function (a, b) { return a.rank - b.rank; }).filter(function (c) { return !c.fuzzy || ++fz <= 3; });
