@@ -6,7 +6,7 @@
   'use strict';
   var SUPABASE_URL = 'https://rolzxkweqhoqgrheybpl.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_c2OeVNgE3y_WolKC61fFrQ_g7h8CAMm';   // 公開用のキー(sync.js と同じ)
-  var VER = '1.0';
+  var VER = '1.1';
   var OFF_KEY = 'cafe-note-nolog', DEV_KEY = 'cafe-note-device', CONF_KEY = 'kinotake-sync-config';
   var queue = [], timer = null, errors = 0;
 

@@ -50,16 +50,18 @@
     }).catch(function (e) { if (e && e.status === 404) { shops = []; shopsAt = Date.now(); } else shopsErr = true; })   // 404: 表がまだない
     .then(function () { shopsBusy = null; onFriends(); });
   }
+  var latest = null;                                    // いちばん新しい読み込み。追いこされたほうは、こちらの結果を待つ(中身がないまま「読めた」と答えない)
   function load() {
     var who = me(), n = ++seq;
-    if (!who) { reset(null); return Promise.resolve(); }
+    if (!who) { reset(null); return latest = Promise.resolve(); }
     if (who !== uid) reset(who);
-    return Promise.all([
+    return latest = Promise.all([
       Sync.api('GET', 'cafe_groups?select=id,name,created_by&order=created_at'),
       Sync.api('GET', 'cafe_group_members?select=group_id,user_id,display_name&order=joined_at'),
       every('cafe_shared_shops?select=group_id,share_id,comment,name,area&user_id=eq.' + who + '&order=share_id,group_id')
     ]).then(function (r) {
-      if (n !== seq || who !== me()) return;
+      if (n !== seq) return latest;
+      if (who !== me()) return;
       var was = data && JSON.stringify([data.groups, data.members]);
       data = { groups: r[0] || [], members: r[1] || [], mine: r[2] || [] };
       if (was !== JSON.stringify([data.groups, data.members])) shopsAt = 0;      // 入った・抜けた・人が変わった: 店も読み直す
@@ -67,7 +69,8 @@
       if (page && (page.kind === 'group' || page.kind === 'pick') && !groupOf(page.id)) { closeSheet(); toast('このグループは、もう見られません'); }
       drawBox(); drawDetail();
     }).catch(function (e) {
-      if (n !== seq || ignorable(e)) return;
+      if (n !== seq) return latest;
+      if (ignorable(e)) return;
       if (e.status === 404) { data = null; err = ''; box.hidden = true; throw e; }     // 表がまだない: 欄を出さない
       err = e.net ? '通信できませんでした。' : why(e); drawBox(); drawDetail(); throw e;
     });
@@ -158,7 +161,10 @@
     bad = nameProblem(name); if (bad) { say(bad); mine.focus(); return; }
     var form = page, from = opener;
     act(function () {
-      return Sync.api('POST', join ? 'rpc/join_cafe_group' : 'rpc/create_cafe_group', join ? { p_code: v, p_display: name } : { p_name: v, p_display: name }).then(function (r) {
+      return Sync.api('POST', join ? 'rpc/join_cafe_group' : 'rpc/create_cafe_group', join ? { p_code: v, p_display: name } : { p_name: v, p_display: name }).catch(function (e) {
+        if (join || !e || !e.net) throw e;
+        show(); throw new Error('通信が途中で切れました。グループは、もうできているかもしれません。閉じて、「グループ」の欄を確かめてください。');   // 押し直すと、同じ名前のグループが2つできる
+      }).then(function (r) {
         if (!r || !r.ok) {
           throw new Error({ bad_code: 'このコードのグループは見つかりませんでした。作った人に、今のコードを聞いてください。', try_tomorrow: 'コードを試せるのは、1日10回までです。明日また試してください。',
             full: 'このグループは20人で、もういっぱいです。', too_many_groups: '入れるグループは5つまでです。' }[r && r.reason] || 'できませんでした。');
@@ -421,12 +427,13 @@
   }
   function forget(id) { editQ(uid, function (m) { delete m.gone[id]; delete m.dirty[id]; }); }   // これから、選んだとおりに送り直すため
   function takeSnap() { var o = {}; if (app.hasIds()) app.shops().forEach(function (s) { s.ids.forEach(function (id) { if (!o[id]) o[id] = JSON.stringify(s.card); }); }); return o; }
-  /* 記録を保存したあとに呼ぶ。byUser が false(同期で届いた変更)のときは、直した端末のほうが伝えるので、一覧には入れない */
+  /* 記録を保存したあとに呼ぶ。byUser が false(同期で届いた変更)のときは、消えた店だけ一覧に入れない(消した端末のほうが伝える)。
+     中身の変更は、2台の記録がそろって初めて平均の星が決まることがあるので、届いた側からも伝える */
   function saved(byUser) {
     if (!app) return;
     var old = snap, who = Sync.owner(); snap = takeSnap();
-    if (!byUser || !who) return;
-    var gone = Object.keys(old).filter(function (id) { return !snap[id]; }), dirty = Object.keys(snap).filter(function (id) { return old[id] && old[id] !== snap[id]; });
+    if (!who) return;
+    var gone = byUser ? Object.keys(old).filter(function (id) { return !snap[id]; }) : [], dirty = Object.keys(snap).filter(function (id) { return old[id] && old[id] !== snap[id]; });
     if (!gone.length && !dirty.length) return;
     editQ(who, function (m) { gone.forEach(function (id) { m.gone[id] = 1; delete m.dirty[id]; }); dirty.forEach(function (id) { m.dirty[id] = 1; }); });
     told = false; clearTimeout(timer); timer = setTimeout(flush, 1000);
