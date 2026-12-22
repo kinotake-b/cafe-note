@@ -62,7 +62,8 @@
       if (n !== seq || who !== me()) return;
       var was = data && JSON.stringify([data.groups, data.members]);
       data = { groups: r[0] || [], members: r[1] || [], mine: r[2] || [] };
-      if (was !== JSON.stringify([data.groups, data.members])) shopsAt = 0;      // 入った・抜けた・人が変わった: 店も読み直す err = ''; readAt = Date.now();
+      if (was !== JSON.stringify([data.groups, data.members])) shopsAt = 0;      // 入った・抜けた・人が変わった: 店も読み直す
+      err = ''; readAt = Date.now();
       if (page && (page.kind === 'group' || page.kind === 'pick') && !groupOf(page.id)) { closeSheet(); toast('このグループは、もう見られません'); }
       drawBox(); drawDetail();
     }).catch(function (e) {
