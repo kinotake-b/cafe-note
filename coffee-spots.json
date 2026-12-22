@@ -1,7 +1,7 @@
 {
 "license": "地図データ © OpenStreetMap contributors、ODbL(https://www.openstreetmap.org/copyright)。この一覧も ODbL で公開しています。",
-"area": "東京(渋谷・新宿・代々木・代々木公園・代々木八幡、大岡山・自由が丘)、京都、鎌倉。範囲の細かい決め方は元の一覧(app-research/specialty-list/)を参照",
-"made": "2026-12-09(渋谷ほか)、2026-12-22(京都・鎌倉・大岡山・自由が丘を追加)",
+"area": "東京(渋谷・新宿・代々木・代々木公園・代々木八幡、大岡山・自由が丘)、京都、鎌倉と、東京都・神奈川県のスペシャルティの有名店。範囲の細かい決め方は元の一覧(app-research/specialty-list/)を参照",
+"made": "2026-12-23",
 "judge": "スペシャルティ=店自身のページで産地・精製・焙煎所の名前、または「スペシャルティ」の記載を確かめた店。準スペシャルティ・未判定はアプリでは「コーヒー店」として出す",
 "shops": [
 {
@@ -1165,6 +1165,1069 @@
 "lat": 35.608138,
 "lng": 139.668173,
 "judge": "未判定"
+},
+{
+"osm": "node/12460454437",
+"name": "A day in the coffee",
+"lat": 35.639886,
+"lng": 139.636499,
+"judge": "スペシャルティ",
+"alt": [
+"アデイインザコーヒー"
+]
+},
+{
+"osm": "node/11337867169",
+"name": "Akha Ama Coffee",
+"lat": 35.704675,
+"lng": 139.737275,
+"judge": "スペシャルティ",
+"alt": [
+"アカアマコーヒー"
+]
+},
+{
+"osm": "node/4279657589",
+"name": "Allpress Espresso Cafe",
+"lat": 35.677755,
+"lng": 139.805145,
+"judge": "スペシャルティ",
+"alt": [
+"オールプレスエスプレッソ"
+]
+},
+{
+"osm": "node/13740156650",
+"name": "BARNEYS CAFE BY CROWD ROASTER",
+"lat": 35.669945,
+"lng": 139.762787,
+"judge": "スペシャルティ",
+"alt": [
+"バーニーズカフェ",
+"クラウドロースター"
+]
+},
+{
+"osm": "node/9937069033",
+"name": "Berth Coffee",
+"lat": 35.691527,
+"lng": 139.78143,
+"judge": "未判定",
+"alt": [
+"バースコーヒー"
+]
+},
+{
+"osm": "node/1879402495",
+"name": "Blue Bottle Coffee",
+"lat": 35.634214,
+"lng": 139.713376,
+"judge": "スペシャルティ",
+"alt": [
+"ブルーボトルコーヒー"
+]
+},
+{
+"osm": "node/5753699576",
+"name": "Blue Bottle Coffee",
+"lat": 35.66527,
+"lng": 139.713846,
+"judge": "スペシャルティ",
+"alt": [
+"ブルーボトルコーヒー"
+]
+},
+{
+"osm": "node/5753699580",
+"name": "Blue Bottle Coffee",
+"lat": 35.638648,
+"lng": 139.697902,
+"judge": "スペシャルティ",
+"alt": [
+"ブルーボトルコーヒー"
+]
+},
+{
+"osm": "node/14066057801",
+"name": "Brooklyn Roasting Company [Shimo-Kitazawa]",
+"lat": 35.661158,
+"lng": 139.669015,
+"judge": "未判定",
+"alt": [
+"ブルックリンロースティングカンパニー",
+"下北沢"
+]
+},
+{
+"osm": "way/575519518",
+"name": "BRÜCKE coffee 小台 Roastery",
+"lat": 35.75667,
+"lng": 139.76215,
+"judge": "未判定",
+"alt": [
+"ブリュッケコーヒー",
+"オダイ"
+]
+},
+{
+"osm": "node/13584631001",
+"name": "Cherry Core Roaster+Bar",
+"lat": 35.645607,
+"lng": 139.669756,
+"judge": "未判定",
+"alt": [
+"チェリーコアロースター"
+]
+},
+{
+"osm": "node/13027755741",
+"name": "CLAMPWOODS COFFEE FACTORY",
+"lat": 35.679583,
+"lng": 139.394541,
+"judge": "未判定",
+"alt": [
+"クランプウッズコーヒーファクトリー"
+]
+},
+{
+"osm": "node/6564489389",
+"name": "Coffee Wrights",
+"lat": 35.704074,
+"lng": 139.789712,
+"judge": "準スペシャルティ",
+"alt": [
+"コーヒーライツ"
+]
+},
+{
+"osm": "node/9907287024",
+"name": "Come to Life Espresso",
+"lat": 35.686789,
+"lng": 139.789996,
+"judge": "未判定",
+"alt": [
+"カムトゥライフエスプレッソ"
+]
+},
+{
+"osm": "way/289492061",
+"name": "Counterpart Coffee Gallery",
+"lat": 35.689101,
+"lng": 139.682529,
+"judge": "スペシャルティ",
+"alt": [
+"カウンターパートコーヒーギャラリー"
+]
+},
+{
+"osm": "node/5891878465",
+"name": "CROSS COFFEE",
+"lat": 35.640782,
+"lng": 139.520324,
+"judge": "準スペシャルティ",
+"alt": [
+"クロスコーヒー"
+]
+},
+{
+"osm": "node/12513715101",
+"name": "Dill Coffee Parlor",
+"lat": 35.693834,
+"lng": 139.763436,
+"judge": "未判定",
+"alt": [
+"ディルコーヒーパーラー"
+]
+},
+{
+"osm": "node/13951204801",
+"name": "DONOVAN COFFEE",
+"lat": 35.682567,
+"lng": 139.647272,
+"judge": "未判定",
+"alt": [
+"ドノバンコーヒー"
+]
+},
+{
+"osm": "node/7884085016",
+"name": "Edogawa Coffee Company",
+"lat": 35.687506,
+"lng": 139.88203,
+"judge": "未判定",
+"alt": [
+"江戸川コーヒー",
+"エドガワコーヒーカンパニー"
+]
+},
+{
+"osm": "way/356938867",
+"name": "FineTime Coffee Roaster",
+"lat": 35.650304,
+"lng": 139.637486,
+"judge": "未判定",
+"alt": [
+"ファインタイムコーヒーロースター"
+]
+},
+{
+"osm": "node/13812870037",
+"name": "FUGLEN COFFEE ROASTERS",
+"lat": 35.621462,
+"lng": 139.571755,
+"judge": "スペシャルティ",
+"alt": [
+"フグレンコーヒーロースターズ",
+"フグレン"
+]
+},
+{
+"osm": "node/6466176047",
+"name": "Glaubell Coffee",
+"lat": 35.658712,
+"lng": 139.660342,
+"judge": "スペシャルティ",
+"alt": [
+"グラウベルコーヒー"
+]
+},
+{
+"osm": "node/12508568356",
+"name": "Glitch Coffee and Roasters",
+"lat": 35.668888,
+"lng": 139.768673,
+"judge": "スペシャルティ",
+"alt": [
+"グリッチコーヒーアンドロースターズ",
+"グリッチ"
+]
+},
+{
+"osm": "node/5980850848",
+"name": "Guild Coffee",
+"lat": 35.702893,
+"lng": 139.738717,
+"judge": "未判定",
+"alt": [
+"ギルドコーヒー"
+]
+},
+{
+"osm": "node/11515505587",
+"name": "HIDE COFFEE BEANS STORE",
+"lat": 35.649102,
+"lng": 139.800638,
+"judge": "スペシャルティ",
+"alt": [
+"ハイドコーヒービーンズストア"
+]
+},
+{
+"osm": "node/13460300108",
+"name": "iRi Coffee Roasters",
+"lat": 35.644747,
+"lng": 139.654045,
+"judge": "未判定",
+"alt": [
+"イリコーヒーロースターズ"
+]
+},
+{
+"osm": "node/12291236737",
+"name": "it COFFEE",
+"lat": 35.647643,
+"lng": 139.703114,
+"judge": "未判定",
+"alt": [
+"イットコーヒー"
+]
+},
+{
+"osm": "node/5110077491",
+"name": "ITSUKI Coffee Roastery",
+"lat": 35.706583,
+"lng": 139.684229,
+"judge": "準スペシャルティ",
+"alt": [
+"イツキコーヒーロースタリー"
+]
+},
+{
+"osm": "node/14163179259",
+"name": "iZ COFFEE ROASTER",
+"lat": 35.730731,
+"lng": 139.724507,
+"judge": "未判定",
+"alt": [
+"アイズコーヒーロースター"
+]
+},
+{
+"osm": "node/13848544782",
+"name": "Jazz INCUS Coffee",
+"lat": 35.695817,
+"lng": 139.760146,
+"judge": "スペシャルティ",
+"alt": [
+"ジャズインカスコーヒー"
+]
+},
+{
+"osm": "node/4934083638",
+"name": "Kielo Coffee",
+"lat": 35.701868,
+"lng": 139.775986,
+"judge": "スペシャルティ",
+"alt": [
+"キエロコーヒー"
+]
+},
+{
+"osm": "node/8764728966",
+"name": "LAMP COFFEE",
+"lat": 35.653462,
+"lng": 139.34056,
+"judge": "スペシャルティ",
+"alt": [
+"ランプコーヒー"
+]
+},
+{
+"osm": "node/5382328822",
+"name": "Leaves Coffee",
+"lat": 35.704962,
+"lng": 139.794202,
+"judge": "スペシャルティ",
+"alt": [
+"リーブスコーヒー"
+]
+},
+{
+"osm": "node/5144377666",
+"name": "LIGHT UP COFFEE",
+"lat": 35.705422,
+"lng": 139.572505,
+"judge": "スペシャルティ",
+"alt": [
+"ライトアップコーヒー"
+]
+},
+{
+"osm": "node/14255831624",
+"name": "Light Up Coffee Mitaka store (roastery)",
+"lat": 35.683583,
+"lng": 139.561119,
+"judge": "スペシャルティ",
+"alt": [
+"ライトアップコーヒー",
+"三鷹"
+]
+},
+{
+"osm": "node/14118691501",
+"name": "Light Up Coffee Shimokitazawa Store",
+"lat": 35.658159,
+"lng": 139.662594,
+"judge": "スペシャルティ",
+"alt": [
+"ライトアップコーヒー",
+"下北沢"
+]
+},
+{
+"osm": "node/8925273075",
+"name": "Little Darling Coffee Roasters",
+"lat": 35.668594,
+"lng": 139.724635,
+"judge": "スペシャルティ",
+"alt": [
+"リトルダーリンコーヒーロースターズ"
+]
+},
+{
+"osm": "node/12037040669",
+"name": "Lush Coffee Roaster & Laboratory",
+"lat": 35.750603,
+"lng": 139.80278,
+"judge": "未判定",
+"alt": [
+"ラッシュコーヒーロースター"
+]
+},
+{
+"osm": "node/11583717071",
+"name": "Mahiro Coffee Roastery",
+"lat": 35.618431,
+"lng": 139.72995,
+"judge": "準スペシャルティ",
+"alt": [
+"マヒロコーヒーロースタリー"
+]
+},
+{
+"osm": "node/5965511530",
+"name": "Mametora",
+"lat": 35.644258,
+"lng": 139.698626,
+"judge": "スペシャルティ",
+"alt": [
+"マメトラ"
+]
+},
+{
+"osm": "node/6744163212",
+"name": "Maruyama Coffee",
+"lat": 35.665738,
+"lng": 139.714272,
+"judge": "スペシャルティ",
+"alt": [
+"丸山珈琲",
+"マルヤマコーヒー"
+]
+},
+{
+"osm": "node/13671192970",
+"name": "Mermaid Coffee Roasters",
+"lat": 35.729075,
+"lng": 139.715259,
+"judge": "スペシャルティ",
+"alt": [
+"マーメイドコーヒーロースターズ"
+]
+},
+{
+"osm": "node/13733810801",
+"name": "nano coffee roaster",
+"lat": 35.697346,
+"lng": 139.785,
+"judge": "スペシャルティ",
+"alt": [
+"ナノコーヒーロースター"
+]
+},
+{
+"osm": "node/3888675957",
+"name": "noble coffee roasters",
+"lat": 35.553766,
+"lng": 139.645999,
+"judge": "未判定",
+"alt": [
+"ノーブルコーヒーロースターズ"
+]
+},
+{
+"osm": "node/12750300204",
+"name": "NOMAD COFFEE TOKYO",
+"lat": 35.708244,
+"lng": 139.809302,
+"judge": "未判定",
+"alt": [
+"ノマドコーヒー"
+]
+},
+{
+"osm": "node/14335436701",
+"name": "Obscura Coffee Roasters Home",
+"lat": 35.642987,
+"lng": 139.671272,
+"judge": "スペシャルティ",
+"alt": [
+"オブスキュラコーヒーロースターズ"
+]
+},
+{
+"osm": "node/12715527874",
+"name": "OBSCURA COFFEE ROASTERS Laboratory",
+"lat": 35.646081,
+"lng": 139.669888,
+"judge": "スペシャルティ",
+"alt": [
+"オブスキュラコーヒーロースターズ"
+]
+},
+{
+"osm": "way/1001348230",
+"name": "ON THE HILL COFFEE",
+"lat": 35.6141,
+"lng": 139.466828,
+"judge": "未判定",
+"alt": [
+"オンザヒルコーヒー"
+]
+},
+{
+"osm": "node/12257409357",
+"name": "Onden Coffee",
+"lat": 35.667712,
+"lng": 139.709723,
+"judge": "未判定",
+"alt": [
+"オンデンコーヒー"
+]
+},
+{
+"osm": "node/4729979489",
+"name": "Onibus Coffee",
+"lat": 35.643184,
+"lng": 139.698017,
+"judge": "スペシャルティ",
+"alt": [
+"オニバスコーヒー"
+]
+},
+{
+"osm": "node/1753185357",
+"name": "オニバスコーヒー八雲",
+"lat": 35.625981,
+"lng": 139.67104,
+"judge": "スペシャルティ",
+"alt": [
+"Onibus Coffee",
+"ヤクモ"
+]
+},
+{
+"osm": "node/13016385192",
+"name": "OSLO COFFEE",
+"lat": 35.575297,
+"lng": 139.65996,
+"judge": "スペシャルティ",
+"alt": [
+"オスロコーヒー"
+]
+},
+{
+"osm": "node/14102866754",
+"name": "PEAK Swell Coffee Roasters",
+"lat": 35.607787,
+"lng": 139.646799,
+"judge": "スペシャルティ",
+"alt": [
+"ピークスウェルコーヒーロースターズ"
+]
+},
+{
+"osm": "node/9112343689",
+"name": "Perch Coffee",
+"lat": 35.592054,
+"lng": 139.721101,
+"judge": "未判定",
+"alt": [
+"パーチコーヒー"
+]
+},
+{
+"osm": "node/12511433801",
+"name": "Pertica Coffee Nihonbashi",
+"lat": 35.692248,
+"lng": 139.779481,
+"judge": "未判定",
+"alt": [
+"ペルティカコーヒー",
+"日本橋"
+]
+},
+{
+"osm": "node/13469653935",
+"name": "Rec Coffee",
+"lat": 35.701773,
+"lng": 139.750992,
+"judge": "準スペシャルティ",
+"alt": [
+"レックコーヒー"
+]
+},
+{
+"osm": "node/6108019155",
+"name": "REINO COFFEE",
+"lat": 35.737197,
+"lng": 139.637308,
+"judge": "未判定",
+"alt": [
+"レイノコーヒー"
+]
+},
+{
+"osm": "node/3633806999",
+"name": "REWARD COFFEE",
+"lat": 35.678875,
+"lng": 139.782507,
+"judge": "未判定",
+"alt": [
+"リワードコーヒー"
+]
+},
+{
+"osm": "node/4271130089",
+"name": "Roar Coffee",
+"lat": 35.676088,
+"lng": 139.775919,
+"judge": "スペシャルティ",
+"alt": [
+"ロアーコーヒー"
+]
+},
+{
+"osm": "node/14086612526",
+"name": "Roast Design Coffee",
+"lat": 35.601976,
+"lng": 139.509555,
+"judge": "準スペシャルティ",
+"alt": [
+"ローストデザインコーヒー"
+]
+},
+{
+"osm": "node/5010760608",
+"name": "SABOTEN COFFEE",
+"lat": 35.71924,
+"lng": 139.749353,
+"judge": "未判定",
+"alt": [
+"サボテンコーヒー"
+]
+},
+{
+"osm": "node/7308189194",
+"name": "sarutahiko coffee",
+"lat": 35.647486,
+"lng": 139.711053,
+"judge": "スペシャルティ",
+"alt": [
+"猿田彦珈琲",
+"サルタヒココーヒー"
+]
+},
+{
+"osm": "node/10610429405",
+"name": "Sarutahiko Coffee Ikebukuro",
+"lat": 35.726684,
+"lng": 139.710835,
+"judge": "スペシャルティ",
+"alt": [
+"猿田彦珈琲",
+"サルタヒココーヒー",
+"池袋"
+]
+},
+{
+"osm": "node/10985403056",
+"name": "Sidewalk Coffee",
+"lat": 35.637799,
+"lng": 139.693586,
+"judge": "未判定",
+"alt": [
+"サイドウォークカフェ"
+]
+},
+{
+"osm": "node/5433556958",
+"name": "Streamer Coffee Company",
+"lat": 35.682604,
+"lng": 139.781394,
+"judge": "準スペシャルティ",
+"alt": [
+"ストリーマーコーヒーカンパニー"
+]
+},
+{
+"osm": "node/5584464474",
+"name": "Streamer Coffee Company",
+"lat": 35.69649,
+"lng": 139.780325,
+"judge": "準スペシャルティ",
+"alt": [
+"ストリーマーコーヒーカンパニー"
+]
+},
+{
+"osm": "node/2722519857",
+"name": "The Roastery by Nozy Coffee",
+"lat": 35.665495,
+"lng": 139.704813,
+"judge": "スペシャルティ",
+"alt": [
+"ノージーコーヒー",
+"ザロースタリー"
+]
+},
+{
+"osm": "node/7259735165",
+"name": "Tokiwa Coffee Roastery",
+"lat": 35.673836,
+"lng": 139.479012,
+"judge": "スペシャルティ",
+"alt": [
+"トキワコーヒーロースタリー"
+]
+},
+{
+"osm": "node/14337737535",
+"name": "townsfolk coffee Tokyo",
+"lat": 35.62805,
+"lng": 139.63369,
+"judge": "スペシャルティ",
+"alt": [
+"タウンズフォークコーヒー"
+]
+},
+{
+"osm": "node/14079990885",
+"name": "Uni Coffee Roastery",
+"lat": 35.454971,
+"lng": 139.389266,
+"judge": "スペシャルティ",
+"alt": [
+"ユニコーヒーロースタリー"
+]
+},
+{
+"osm": "node/5050002958",
+"name": "Vault Coffee",
+"lat": 35.70146,
+"lng": 139.77193,
+"judge": "未判定",
+"alt": [
+"ボールトコーヒー"
+]
+},
+{
+"osm": "node/6593179777",
+"name": "Verve coffee roasters",
+"lat": 35.666795,
+"lng": 139.70701,
+"judge": "スペシャルティ",
+"alt": [
+"ヴァーヴコーヒーロースターズ",
+"バーブコーヒー"
+]
+},
+{
+"osm": "node/12161647701",
+"name": "Vinomondo Coffee Roasters",
+"lat": 35.676302,
+"lng": 139.788947,
+"judge": "準スペシャルティ",
+"alt": [
+"ヴィノモンドコーヒーロースターズ"
+]
+},
+{
+"osm": "node/4963881587",
+"name": "Woodberry Coffee",
+"lat": 35.653953,
+"lng": 139.709345,
+"judge": "スペシャルティ",
+"alt": [
+"ウッドベリーコーヒー"
+]
+},
+{
+"osm": "node/13744672865",
+"name": "Yamamoto Coffee",
+"lat": 35.738918,
+"lng": 139.845854,
+"judge": "準スペシャルティ",
+"alt": [
+"ヤマモトコーヒー"
+]
+},
+{
+"osm": "node/13797869867",
+"name": "YOUR SIDE COFFEE",
+"lat": 35.701782,
+"lng": 139.559218,
+"judge": "未判定",
+"alt": [
+"ユアサイドコーヒー"
+]
+},
+{
+"osm": "node/7727455082",
+"name": "ZEBRA Coffee & Croissant",
+"lat": 35.454915,
+"lng": 139.641977,
+"judge": "未判定",
+"alt": [
+"ゼブラコーヒーアンドクロワッサン"
+]
+},
+{
+"osm": "node/10570515609",
+"name": "アンダーブラフコーヒー",
+"lat": 35.432201,
+"lng": 139.651447,
+"judge": "未判定",
+"alt": [
+"UNDER BLUFF COFFEE"
+]
+},
+{
+"osm": "node/3951219360",
+"name": "アンモナイト コーヒーマーケット",
+"lat": 35.707657,
+"lng": 139.761798,
+"judge": "未判定",
+"alt": [
+"Ammonite Coffee Market"
+]
+},
+{
+"osm": "node/5382350021",
+"name": "アンリミテッド コーヒーバー 東京",
+"lat": 35.70905,
+"lng": 139.808648,
+"judge": "スペシャルティ",
+"alt": [
+"UNLIMITED COFFEE BAR TOKYO"
+]
+},
+{
+"osm": "node/12059166269",
+"name": "クラウドコーヒーロースターズ",
+"lat": 35.698007,
+"lng": 139.811995,
+"judge": "スペシャルティ",
+"alt": [
+"Cloud Coffee Roasters"
+]
+},
+{
+"osm": "node/5668126523",
+"name": "クルミドコーヒー",
+"lat": 35.699017,
+"lng": 139.464534,
+"judge": "未判定",
+"alt": [
+"Kurumed Coffee"
+]
+},
+{
+"osm": "node/12963742163",
+"name": "サウンドウェーブコーヒーロースターズ",
+"lat": 35.33762,
+"lng": 139.492402,
+"judge": "未判定",
+"alt": [
+"Soundwave Coffee Roasters"
+]
+},
+{
+"osm": "node/14504142290",
+"name": "サザコーヒー",
+"lat": 35.70579,
+"lng": 139.665036,
+"judge": "スペシャルティ",
+"alt": [
+"Saza Coffee"
+]
+},
+{
+"osm": "node/11425628370",
+"name": "スロー ジェット コーヒー",
+"lat": 35.743335,
+"lng": 139.805427,
+"judge": "未判定",
+"alt": [
+"Slow Jet Coffee"
+]
+},
+{
+"osm": "node/12147256701",
+"name": "ディーイーコーヒーロースターズ",
+"lat": 35.68359,
+"lng": 139.788337,
+"judge": "準スペシャルティ",
+"alt": [
+"de. coffee roasters"
+]
+},
+{
+"osm": "node/13278116287",
+"name": "デナリコーヒー",
+"lat": 35.739925,
+"lng": 139.462727,
+"judge": "準スペシャルティ",
+"alt": [
+"Denali Coffee"
+]
+},
+{
+"osm": "node/7395131183",
+"name": "ナギコーヒー (NAGI COFFEE)",
+"lat": 35.475928,
+"lng": 139.621525,
+"judge": "スペシャルティ"
+},
+{
+"osm": "node/3043598703",
+"name": "パンとエスプレッソと",
+"lat": 35.668905,
+"lng": 139.712651,
+"judge": "未判定",
+"alt": [
+"Bread. Espresso &"
+]
+},
+{
+"osm": "node/12974125701",
+"name": "フェブラリーコーヒーロースタリー",
+"lat": 35.716015,
+"lng": 139.795351,
+"judge": "準スペシャルティ",
+"alt": [
+"February Coffee Roastery"
+]
+},
+{
+"osm": "node/6354537892",
+"name": "ポティエコーヒー",
+"lat": 35.438235,
+"lng": 139.643387,
+"judge": "未判定",
+"alt": [
+"POTIER COFFEE"
+]
+},
+{
+"osm": "node/5922093985",
+"name": "マキネスティコーヒー",
+"lat": 35.694782,
+"lng": 139.805258,
+"judge": "スペシャルティ",
+"alt": [
+"Macchinesti Artisan Coffee Roaster"
+]
+},
+{
+"osm": "node/12522923869",
+"name": "丸山珈琲",
+"lat": 35.685978,
+"lng": 139.774897,
+"judge": "スペシャルティ",
+"alt": [
+"Maruyama Coffee"
+]
+},
+{
+"osm": "node/7608823479",
+"name": "堀口珈琲",
+"lat": 35.647609,
+"lng": 139.622703,
+"judge": "スペシャルティ",
+"alt": [
+"Horiguchi Coffee"
+]
+},
+{
+"osm": "node/14188380701",
+"name": "夏目坂珈琲",
+"lat": 35.70295,
+"lng": 139.720086,
+"judge": "スペシャルティ",
+"alt": [
+"Natsumezaka Coffee"
+]
+},
+{
+"osm": "node/12301741836",
+"name": "手焼珈琲かたの",
+"lat": 35.68199,
+"lng": 139.816216,
+"judge": "未判定",
+"alt": [
+"テヤキコーヒーカタノ"
+]
+},
+{
+"osm": "node/7678792990",
+"name": "焙煎工房MiLL",
+"lat": 35.609657,
+"lng": 139.528389,
+"judge": "準スペシャルティ",
+"alt": [
+"バイセンコウボウミル"
+]
+},
+{
+"osm": "node/14270745692",
+"name": "莫珈琲焙煎所",
+"lat": 35.670614,
+"lng": 139.800424,
+"judge": "未判定",
+"alt": [
+"BAKU Coffee Roasters"
+]
+},
+{
+"osm": "node/1717417834",
+"name": "葉山コーヒー(Hayama cafe)",
+"lat": 35.669952,
+"lng": 139.600647,
+"judge": "未判定",
+"alt": [
+"ハヤマコーヒー"
+]
+},
+{
+"osm": "node/9139265732",
+"name": "鎌倉鳩の巣珈琲",
+"lat": 35.338412,
+"lng": 139.543297,
+"judge": "未判定",
+"alt": [
+"カマクラハトノスコーヒー"
+]
+},
+{
+"osm": "node/14308146301",
+"name": "A Day in the Coffee",
+"lat": 35.646194,
+"lng": 139.680633,
+"judge": "スペシャルティ",
+"alt": [
+"アデイインザコーヒー"
+]
+},
+{
+"osm": "node/12899465126",
+"name": "Roast Design Coffee B-side",
+"lat": 35.619516,
+"lng": 139.566587,
+"judge": "準スペシャルティ",
+"alt": [
+"ローストデザインコーヒー"
+]
+},
+{
+"osm": "node/6763653411",
+"name": "garage coffee",
+"lat": 35.698476,
+"lng": 139.570079,
+"judge": "未判定",
+"alt": [
+"ガレージコーヒー"
+]
+},
+{
+"osm": "node/12818712640",
+"name": "AMAZING COFFEE",
+"lat": 35.652976,
+"lng": 139.646786,
+"judge": "未判定",
+"alt": [
+"アメージングコーヒー"
+]
+},
+{
+"osm": "node/13733899802",
+"name": "暮らしと珈琲東京",
+"lat": 35.697021,
+"lng": 139.78857,
+"judge": "未判定",
+"alt": [
+"Life and coffee TOKYO"
+]
 }
 ],
 "alt": "alt は検索用の別名。OpenStreetMap のタグ(name:ja・name:en・name:ja-Hira・name:ja-Kana・name:ja-Latn・alt_name・brand)と、店の表記から足した読み"
