@@ -308,6 +308,10 @@
     <h2 class="sec">データの保管</h2>
     <p class="sm">ログインしていないときの記録は、この端末のブラウザの中にだけ保存されます。機種変更やブラウザのデータ消去に備えるには、ログインして、ほかの端末にもそろえておいてください。</p>
     <div id="storageUse"></div>
+    <h2 class="sec">利用状況の記録</h2>
+    <p class="sm">アプリを直す手がかりにするため、開いた画面や押した操作の種類と時刻を記録しています。店名・メモ・写真・位置・打った文字は送りません。端末ごとのランダムな番号でまとめ、メールアドレスとは結びつけません。</p>
+    <p class="sm" id="logState" role="status"></p>
+    <button type="button" class="btn line small" id="btnLog"></button>
     <div style="margin-top:20px"><button type="button" class="btn text" id="btnIntro">使い方をもう一度見る</button></div>
   </section>
 </div>
@@ -455,6 +459,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="sync.js?v=3"></script>
+<script src="log.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -480,9 +485,10 @@
       if (raw) { var d = JSON.parse(raw); items = d.items || []; customTags = d.customTags || []; }
     } catch (e) { items = []; }
   }
+  function log(name, val) { if (window.Log) Log.ev(name, val); }   // 利用ログ(log.js)。読み込めなくてもアプリは動く
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ items: items, customTags: customTags })); if (window.Sync) Sync.changed(); return true; }
-    catch (e) { toast('保存できませんでした。写真が多すぎるかもしれません。古い記録の写真を外してください。'); return false; }
+    catch (e) { log('fail', 'save'); toast('保存できませんでした。写真が多すぎるかもしれません。古い記録の写真を外してください。'); return false; }
   }
   var toastTimer;
   function toast(msg, undo) {
@@ -593,8 +599,12 @@
     $('fab').hidden = (t === 'map' || t === 'stats');
     render(); window.scrollTo(0, 0);
   }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('#detail a[target="_blank"]'); if (!a) return;
+    log('link', /google\.[a-z.]+\/maps|maps\.app\.goo/.test(a.href) ? 'google' : /instagram\.com/.test(a.href) ? 'insta' : 'web');
+  });
   document.querySelector('nav.tabs').addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-tab]'); if (b) setTab(b.dataset.tab);
+    var b = e.target.closest('button[data-tab]'); if (b) { setTab(b.dataset.tab); log('tab', b.dataset.tab); }
   });
 
   /* ---------- 一覧 ---------- */
@@ -776,6 +786,7 @@
     var src = id ? find(id) : null;
     ed = src ? JSON.parse(JSON.stringify(src)) : blank('visited');
     ed._isNew = !src;
+    if (ed._isNew) log('add', 'open');
     if (shop) copyShop(shop);
     shopPast = shop || (src && src.status !== 'want' ? shopOf(src).filter(function (x) { return x !== src; }) : []);
     if (toVisited) { ed.status = 'visited'; ed.date = today(); }
@@ -1082,6 +1093,7 @@
     }).then(function () { if (!stale()) setBusy(false); });
   }
   $('btnNear').addEventListener('click', function () {
+    log('find', 'nearby');
     if (!navigator.geolocation) { $('nearMsg').textContent = 'この端末では現在地を使えません。'; return; }
     var draft = ed, seq = ++nearSeq;
     function stale() { return ed !== draft || seq !== nearSeq; }
@@ -1109,6 +1121,7 @@
   function areaGo() {
     var q = $('nearArea').value.trim();
     if (!q) { $('nearMsg').textContent = 'エリアや駅名を入れてください。'; $('nearArea').focus(); return; }
+    log('find', 'area');
     var draft = ed, seq = ++nearSeq;
     function stale() { return ed !== draft || seq !== nearSeq; }
     setBusy(true); nearHere = null; nearItems = []; $('nearList').innerHTML = ''; $('nearMsg').textContent = '「' + q + '」の場所を探しています…';
@@ -1239,6 +1252,7 @@
     return JSON.stringify([ed, ['fName', 'fArea', 'fDate', 'fDrink', 'fBeans', 'fRoast', 'fTemp', 'fMemo', 'fInsta', 'fWeb', 'tAcid', 'tBitter', 'tSweet'].map(function (id) { return $(id).value; })]);
   }
   function closeEditor() {
+    if (ed && ed._isNew) log('add', 'cancel');   // 保存できたときは、ここに来る前に _isNew が消えている
     $('editor').hidden = true; document.body.style.overflow = ''; ed = null;
     var back = returnTo; returnTo = null;
     if (back && find(back.id)) { openDetail(back.id); $('detail').scrollTop = back.top; }
@@ -1506,6 +1520,7 @@
     var before = items.slice();
     if (isNew) items.push(ed); else items = items.map(function (x) { return x.id === ed.id ? ed : x; });
     if (!save()) { items = before; ed._isNew = isNew; return; }
+    if (isNew) log('add', 'save');
     if (returnTo) { returnTo = { id: ed.id, top: isNew ? 0 : returnTo.top }; render(); closeEditor(); }
     else { var goTab = ed.status === 'want' ? 'want' : 'list'; closeEditor(); setTab(goTab); }
     toast(storageRatio() > 0.8 ? '保存しました。保存容量が残り少なくなっています(統計の画面で確かめられます)' : '保存しました');
@@ -1632,6 +1647,7 @@
       + (isGsi(c) ? '。位置は住所から国土地理院の住所検索で出したもの(出典: 国土地理院)' : '');
     pop.addEventListener('click', function (e) {
       var b = e.target.closest('[data-s]'); if (!b) return;
+      log('map_pop', b.dataset.s === 'want' ? 'want' : 'record');
       if (b.dataset.s === 'want') spotWant(c); else spotRecord(c);
     });
     return pop;
@@ -1694,6 +1710,7 @@
       L.DomEvent.disableClickPropagation(box);
       b.addEventListener('click', function () {
         if (!navigator.geolocation) { $('mapMsg').textContent = 'この端末では現在地を使えません。'; return; }
+        log('find', 'locate');
         b.disabled = true; $('mapMsg').textContent = '現在地を調べています…';
         navigator.geolocation.getCurrentPosition(function (p) {
           b.disabled = false; $('mapMsg').textContent = '';
@@ -1839,6 +1856,7 @@
     pop.addEventListener('click', function (e) {
       var b = e.target.closest('[data-s]'); if (!b) return;
       if (b.dataset.s === 'open') { openDetail(c.rec.id); return; }
+      log('map_pop', b.dataset.s === 'want' ? 'want' : 'record');
       var add = b.dataset.s === 'want' ? spotWant : spotRecord;
       clearMapHits(); $('mapQ').value = ''; add(c);
     });
@@ -1859,6 +1877,7 @@
     if (!map) { $('mapMsg').textContent = '地図が読み込めていないので、探せません。'; return; }
     if (norm(q).length < 2) { $('mapMsg').textContent = '2文字以上入れてください。'; return; }
     clearMapHits();
+    log('find', 'search');
     var seq = mapSeq, b = map.getBounds(), mine = localHits(q).slice(0, 8);
     var base = 'search?format=json&accept-language=ja&addressdetails=1&limit=20&q=' + encodeURIComponent(q);   // コーヒー店と場所だけに絞るので、1回で多めに受け取る
     var box = [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(function (n) { return n.toFixed(4); }).join(',');
@@ -1879,6 +1898,7 @@
         if (!mapHits.some(function (h) { return (h.osm && h.osm === c.osm) || (norm(h.name) === norm(c.name) && meters(h, c) < (c.place ? 500 : 100)); })) mapHits.push(c);   // 駅は、駅の点と駅舎の建物が別々に返るので広めにまとめる
       });
       drawMapHits();
+      if (!mapHits.length) log('find', 'zero');
       $('mapMsg').textContent = !mapHits.length ? (got ? '「' + q + '」のコーヒー店や駅は見つかりませんでした。飲食店やほかの店は出していません。' : '「' + q + '」は見つかりませんでした。店の名前は最後まで入れるか、英語の表記でも試してください。')
         : (wide ? '地図に見えている範囲にはなかったので、全国の結果です。' : '地図に見えている範囲の結果です。') + 'コーヒー店と駅・地名だけを出しています。(地図データ © OpenStreetMap)';
       $('mapGo').disabled = false; map.invalidateSize();
@@ -1894,7 +1914,7 @@
   $('mapHits').addEventListener('click', function (e) {
     var b = e.target.closest('[data-hit]'); if (!b) return;
     var c = mapHits[Number(b.dataset.hit)]; if (!c) return;
-    $('mapHits').innerHTML = ''; $('mapMsg').textContent = ''; map.invalidateSize(); showHit(c);
+    $('mapHits').innerHTML = ''; $('mapMsg').textContent = ''; map.invalidateSize(); log('find', 'pick'); showHit(c);
   });
 
   /* ---------- 統計 ---------- */
@@ -1973,7 +1993,7 @@
       ex: function () { return '<div class="sm" style="margin-bottom:8px">店の画面のボタン</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' + exBtn('Instagram') + exBtn('ホームページ') + exBtn('地図アプリで開く') + '</div>'; } },
     { title: '地図', text: '記録した店は、地図に丸で出ます。ひし形は、まだ記録していないコーヒー店です。中が塗ってあるのは、産地や焙煎にこだわる「スペシャルティコーヒー」の店です。上の欄で店名や駅名を探せて、「現在地」で自分の場所に移れます。',
       ex: function () { return '<div style="position:relative;height:200px;margin:-12px -14px;background:#ebeae8;overflow:hidden"><i style="position:absolute;left:-10%;top:38%;width:130%;height:7px;background:#fff;transform:rotate(-8deg)"></i><i style="position:absolute;left:30%;top:-10%;width:7px;height:130%;background:#fff;transform:rotate(12deg)"></i>' + exPin(6, 12, EX_DOT, '記録した店') + exPin(36, 46, exDia(true), 'スペシャルティコーヒーの店') + exPin(8, 76, exDia(false), 'そのほかのコーヒー店') + '</div>'; } },
-    { title: '記録の保存場所', text: 'ログインしなくても使えます。ただ、その場合の記録はこの端末の中にしかなく、ブラウザのデータを消すと一緒に消えます。ログインは、記録の画面の右上の「ログイン・登録」から。ログインすると、ほかの端末でも同じ記録が見られます。新規登録には招待コードが要ります。',
+    { title: '記録の保存場所', text: 'ログインしなくても使えます。ただ、その場合の記録はこの端末の中にしかなく、ブラウザのデータを消すと一緒に消えます。ログインは、記録の画面の右上の「ログイン・登録」から。ログインすると、ほかの端末でも同じ記録が見られます。新規登録には招待コードが要ります。直す手がかりに、操作の種類だけを記録します(統計の画面で止められます)。',
       ex: function () { return '<div style="display:flex;align-items:center;gap:12px;padding:2px 0 10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div><b>ログインなし</b><div class="sm">この端末の中だけ。データを消すと消える</div></div></div><div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px"><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 5h20M18 1l4 4-4 4M22 9H2M6 5L2 9l4 4" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg width="44" height="58" viewBox="0 0 44 58" aria-hidden="true">' + exDevice(44, 58, true) + '</svg><div style="margin-left:4px"><b>ログインあり</b><div class="sm">ほかの端末でも見られる</div></div></div>'; } }
   ];
   var introAt = 0;
@@ -1986,20 +2006,30 @@
   }
   function behindIntro(off) { Array.prototype.forEach.call(document.body.children, function (el) { if (el.id !== 'intro' && el.tagName !== 'SCRIPT') el.inert = off; }); }
   function openIntro() {
-    introAt = 0; drawIntro(); $('intro').hidden = false; document.body.style.overflow = 'hidden'; behindIntro(true);
+    introAt = 0; drawIntro(); log('intro', 1); $('intro').hidden = false; document.body.style.overflow = 'hidden'; behindIntro(true);
     $('intro').firstElementChild.scrollTop = 0; $('introNext').focus({ preventScroll: true });
   }
   function closeIntro() {
     $('intro').hidden = true; document.body.style.overflow = ''; behindIntro(false);
     try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
   }
-  $('introSkip').addEventListener('click', closeIntro);
+  $('introSkip').addEventListener('click', function () { log('intro', 'skip'); closeIntro(); });
   $('introBack').addEventListener('click', function () { if (introAt) { introAt--; drawIntro(); } });
-  $('introNext').addEventListener('click', function () { if (introAt < INTRO.length - 1) { introAt++; drawIntro(); } else closeIntro(); });
+  $('introNext').addEventListener('click', function () { if (introAt < INTRO.length - 1) { introAt++; drawIntro(); log('intro', introAt + 1); } else { log('intro', 'done'); closeIntro(); } });
   $('btnIntro').addEventListener('click', openIntro);
   $('btnIntroTop').addEventListener('click', openIntro);
-  $('btnLoginTop').addEventListener('click', function () { setTab('stats'); setTimeout(function () { $('syncBox').scrollIntoView({ block: 'start' }); }, 50); });   // ログインの欄は統計の画面にあるので、そこまで運ぶ
+  $('btnLoginTop').addEventListener('click', function () { log('auth', 'open'); setTab('stats'); setTimeout(function () { $('syncBox').scrollIntoView({ block: 'start' }); }, 50); });   // ログインの欄は統計の画面にあるので、そこまで運ぶ
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('intro').hidden) closeIntro(); });
+  log('open');
+  /* 利用状況の記録を止める・再開する */
+  function drawLog() {
+    var off = !!(window.Log && Log.isOff());
+    $('logState').textContent = off ? 'いまは止めています。' : 'いまは記録しています。';
+    $('btnLog').textContent = off ? '記録を再開する' : '記録を止める';
+    $('btnLog').hidden = !window.Log;
+  }
+  $('btnLog').addEventListener('click', function () { if (window.Log) { Log.setOff(!Log.isOff()); drawLog(); } });
+  drawLog();
   try { if (!localStorage.getItem(INTRO_KEY)) openIntro(); } catch (e) {}
   if (window.Sync) {
     Sync.init({
@@ -2023,6 +2053,7 @@
       }
     });
     Sync.mountUI($('syncBox'));
+    if (window.Log) Log.watchAuth($('syncBox'));
   }
 })();
 </script>
