@@ -982,7 +982,7 @@
   /* 記録に地図データの番号(osm。例 node/123)があれば、それで同じ店かを決める。なければ上の決まりで */
   function matchShops(groups, c) {
     var byId = c.osm ? groups.filter(function (v) { return v.some(function (x) { return x.osm === c.osm; }); }) : [];
-    return byId.length ? byId : groups.filter(function (v) { return !(c.osm && v.some(function (x) { return x.osm; })) && sameShop(v, c); });   // 番号が違う記録は別の店
+    return byId.length ? byId : groups.filter(function (v) { return !(c.osm && !isGsi(c) && v.some(function (x) { return x.osm && !isGsi(x); })) && sameShop(v, c); });   // 番号が違う記録は別の店。仮の番号(gsi/)は、あとで本物の番号に変わるので、名前と距離で見る
   }
   function asMine(c) {
     var found = matchShops(groupShops(items.filter(function (x) { return isVisit(x) && (!ed || x.id !== ed.id); })), c);
