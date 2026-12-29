@@ -531,13 +531,15 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="sync.js?v=5"></script>
+<script src="photos.js?v=1"></script>
+<script src="sync.js?v=6"></script>
 <script src="groups.js?v=4"></script>
 <script src="log.js?v=2"></script>
 <script>
 (function () {
   'use strict';
-  var KEY = 'cafe-note-v1';
+  var KEY = 'cafe-note-v2', OLD = 'cafe-note-v1';   // v2: 写真は別の場所(photos.js)にしまい、記録には札だけを残す / v1: 写真も一緒に入れていた前の形
+  var SYNC = 'kinotake-sync-state-', S_OLD = 'cafe', S_NEW = 'cafe-v2';   // 同期の覚え書きの名前。前の版の画面が残っていても、新しい形を「記録が消えた」と読み違えないように分ける
   var KINDS = {
     espresso: { label: 'エスプレッソ', drinks: ['エスプレッソ', 'アメリカーノ', 'ドッピオ', 'リストレット'], beans: true, acid: true },
     drip: { label: 'ドリップ', drinks: ['ハンドドリップ', 'エアロプレス', 'サイフォン', '水出しコーヒー'], beans: true, acid: true },
@@ -553,16 +555,156 @@
   /* ---------- データ ---------- */
   var items = [];
   var customTags = [];
-  function load() {
+  var slim = true, raw = '', loadNo = 0;     // slim: 新しい形(v2)で保存しているか / raw: 最後に保存した文字
+  function ls(k, v) { if (v === undefined) { try { return localStorage.getItem(k); } catch (e) { return null; } } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+  function use(text) { var d = JSON.parse(text); raw = text; items = d.items || []; customTags = d.customTags || []; }
+  /* 記録の中の写真を1枚ずつ置きかえる。変わらなければ同じ記録を返す */
+  function swap(it, fn) {
+    var p = it.photo ? fn(it.photo) : it.photo, m = Array.isArray(it.more) ? it.more.map(fn) : it.more;
+    if (p === it.photo && (!m || m.every(function (u, i) { return u === it.more[i]; }))) return it;
+    var o = Object.assign({}, it); if (it.photo) o.photo = p; if (m) o.more = m; return o;
+  }
+  function eachPhoto(list, fn) { list.forEach(function (it) { photosOf(it).forEach(fn); }); }
+  function refKeys(list) { var k = {}; eachPhoto(list, function (u) { if (Photos.isRef(u)) k[u.slice(4)] = 1; }); return Object.keys(k); }
+  function fill(list, got) { return list.map(function (it) { return swap(it, function (u) { return Photos.isRef(u) && got[u.slice(4)] || u; }); }); }
+  function pic(u) { return Photos.isRef(u) ? NO_PIC : u; }   // まだ読み出せていない写真は、代わりの絵を出す
+  var NO_PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#ebeae8"/><text x="150" y="190" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#5c5c5c">写真を読み出せません</text></svg>');
+  function pack() {                          // 保存する文字と、まだしまっていない写真
+    var wait = [], list = items;
+    if (slim) list = items.map(function (it) {
+      return swap(it, function (u) {
+        if (!Photos.isPhoto(u)) return u;
+        var k = Photos.keyOf(u); if (Photos.has(k)) return 'idb:' + k;
+        wait.push(u); return u;
+      });
+    });
+    return { text: JSON.stringify({ items: list, customTags: customTags }), wait: wait };
+  }
+  /* 記録と一緒に保存した写真を、あとから別の場所へしまい、札に置きかえる。しまえなければ、そのまま記録に残る */
+  function settle(wait) {
+    if (!slim || !wait.length) return;
+    Photos.put(wait).then(function () {
+      if (ls(KEY) !== raw) return;           // その間に、もう1つのタブで保存された
+      var p = pack(); ls(KEY, p.text); raw = p.text;
+    }).catch(function () { /* 次に保存したとき、もう一度ためす */ });
+  }
+  /* 札になっている写真を読み出して、記録に戻す */
+  function hydrate() {
+    var keys = refKeys(items), no = loadNo;
+    if (!keys.length) return Promise.resolve();
+    return Photos.get(keys).then(function (got) { if (no === loadNo) items = fill(items, got); });
+  }
+  /* 同期の前に呼ばれる。読み出せない写真が残ったまま同期すると「写真が消えた」とクラウドに伝わるので、先に解決する。
+     fetchRows: クラウドの記録を番号で取る関数 */
+  function readyToSync(fetchRows, quiet) {
+    if (!refKeys(items).length) return Promise.resolve();
+    var readable = true;
+    return hydrate().catch(function () { readable = false; }).then(function () {
+      var lost = items.filter(function (it) { return refKeys([it]).length; }).map(function (it) { return it.id; });
+      if (!lost.length) return;
+      return fetchRows(lost).then(function (rows) {      // 端末の写真が失われていたら、クラウドにある同じ写真で戻す
+        var got = {}, all = [];
+        eachPhoto((rows || []).map(function (r) { return r.data || {}; }), function (u) { if (Photos.isPhoto(u)) { got[Photos.keyOf(u)] = u; all.push(u); } });
+        items = fill(items, got);
+        if (refKeys(items).length) {
+          if (!readable) throw new Error('端末の写真を読み出せないので、同期を止めています。アプリを閉じて、開き直してください');
+          items = items.map(function (it) {              // 端末にもクラウドにもない写真は、あきらめて外す
+            if (!refKeys([it]).length) return it;
+            var l = photosOf(it).filter(function (u) { return !Photos.isRef(u); }); var o = Object.assign({}, it, { photo: l[0] || '', more: l.slice(1) }); quiet(o); return o;
+          });
+        }
+        return Photos.put(all).catch(function () { /* しまえなくても、記録と一緒に残る */ }).then(function () { save(true); redrawAll(); });
+      });
+    });
+  }
+  /* 前の版の画面が残っていても害が出ないように、前の版の覚え書きを書きかえる。
+     u を小さくする: 手元の古い中身を送らず、クラウドの新しいほうを受け取る / known を空にする: 記録が見つからなくても「消した」と伝えない */
+  function calm(state) {
+    var o = null; try { o = JSON.parse(state); } catch (e) { /* 何もしない */ }
+    if (!o || !o.u) { ls(SYNC + S_OLD, null); return; }
+    Object.keys(o.u).forEach(function (k) { o.u[k] = 1; }); o.known = [];
+    ls(SYNC + S_OLD, JSON.stringify(o));
+  }
+  /* 前の形(v1)から移す。写真と、移す前の記録の控えを先にしまい、確かめてから切りかえる。どこかで失敗したら、前の形のまま使う */
+  function migrate(tries) {
+    var was = ls(OLD), state = ls(SYNC + S_OLD), all = [];
+    eachPhoto(items, function (u) { all.push(u); });
+    return Photos.put(all).then(function () { return Photos.stash('before-v2', { raw: was, state: state }); }).then(function () {
+      if (ls(KEY)) { slim = true; use(ls(KEY)); return hydrate(); }                  // もう1つのタブが先に移した
+      if (ls(OLD) !== was || ls(SYNC + S_OLD) !== state) { if (tries) { if (ls(OLD)) use(ls(OLD)); return migrate(tries - 1); } throw new Error('changed'); }
+      slim = true;
+      var p = pack();
+      if (p.wait.length) { slim = false; throw new Error('not stored'); }
+      try {                                  // ここから下は一息で行う。空きがなくても書けるように、先に外す
+        ls(OLD, null); if (state) ls(SYNC + S_NEW, state); ls(KEY, p.text); calm(state); raw = p.text;
+      } catch (e) {
+        ls(KEY, null); ls(SYNC + S_NEW, null); ls(OLD, was); if (state) ls(SYNC + S_OLD, state); slim = false; throw e;
+      }
+    });
+  }
+  /* 移したあとで、前の版の画面が v1 に書いていた場合。こちらにない記録だけ足し、残りは控えにしまう */
+  function takeLeft() {
+    var left = ls(OLD), d, st = {}, urls = [];
+    if (!left) return Promise.resolve();
+    try { d = JSON.parse(left).items || []; } catch (e) { d = []; }
+    try { st = JSON.parse(ls(SYNC + S_NEW)) || {}; } catch (e) { /* 何もしない */ }
+    var add = d.filter(function (x) { return x && x.id && !find(x.id) && !(st.del || {})[x.id]; });
+    var so = {}; try { so = JSON.parse(ls(SYNC + S_OLD)) || {}; } catch (e) {}
+    var other = !!(so.uid && st.uid && so.uid !== st.uid); if (other) add = [];
+    eachPhoto(add, function (u) { urls.push(u); });
+    var base = {}, J = function (x) { return JSON.stringify(x); };
+    return Photos.stashed('before-v2').catch(function () { return null; }).then(function (o) { try { JSON.parse(o.raw).items.forEach(function (x) { base[x.id] = J(x); }); } catch (e) {}
+      if (!other) d.forEach(function (x) { if (x && base[x.id] && J(x) !== base[x.id] && find(x.id) && J(find(x.id)) === base[x.id]) eachPhoto([x], function (u) { urls.push(u); }); });
+      return Photos.put(urls); }).then(function () { return Photos.stash('left-' + Date.now(), { raw: left }); }).then(function () {
+      if (ls(OLD) !== left) return;          // まだ書いている画面がある。次に開いたとき
+      add = add.filter(function (x) { return !find(x.id); });
+      if (!other) items = items.map(function (it) { var x = d.filter(function (y) { return y && y.id === it.id; })[0]; return x && base[it.id] && J(x) !== base[it.id] && J(it) === base[it.id] ? x : it; });
+      items = items.concat(add);
+      if (save(true)) { ls(OLD, null); calm(ls(SYNC + S_OLD)); } else items = items.filter(function (x) { return add.indexOf(x) < 0; });
+    });
+  }
+  /* 記録がどちらの形でも見つからないのに、同期の覚え書きには残っている場合。
+     そのまま同期すると「全部消した」と伝わるので、控えから戻すか、覚え書きを捨ててクラウドから取り直す */
+  function rescue() {
+    var state = ls(SYNC + S_NEW) || ls(SYNC + S_OLD), st = null;
+    try { st = JSON.parse(state); } catch (e) { /* 何もしない */ }
+    if (!st || !(st.known || []).length) return Promise.resolve();
+    return Photos.stashed('before-v2').catch(function () { return null; }).then(function (o) {
+      ls(SYNC + S_NEW, null); ls(SYNC + S_OLD, null);
+      if (!o || !o.raw || (o.state !== state && st.uid)) return;
+      ls(OLD, o.raw); if (o.state) ls(SYNC + S_OLD, o.state);
+      slim = false; use(o.raw); return migrate(2);
+    });
+  }
+  /* 起動。まず文字を読み、写真は少し遅れて入る */
+  function begin() {
+    var now = ls(KEY), old = ls(OLD), p;
     try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) { var d = JSON.parse(raw); items = d.items || []; customTags = d.customTags || []; }
-    } catch (e) { items = []; }
+      if (now) { use(now); p = hydrate().then(takeLeft); }
+      else if (old) { slim = false; use(old); p = migrate(2); }
+      else p = rescue();
+    } catch (e) {                            // 記録の文字が壊れていて読めない: 控えに残し、「全部消した」と伝えずに取り直す
+      slim = true; items = []; customTags = [];
+      p = Photos.stash('broken-' + Date.now(), { raw: now || old }).catch(function () { /* 控えが取れなくても進む */ }).then(function () { ls(KEY, null); ls(OLD, null); return rescue(); });
+    }
+    return p.catch(function () { log('fail', 'store'); }).then(function () {
+      if (!slim) return;
+      settle(pack().wait);
+      var used = {}; refKeys(items).forEach(function (k) { used[k] = 1; });
+      eachPhoto(items, function (u) { if (Photos.isPhoto(u)) used[Photos.keyOf(u)] = 1; });
+      Photos.sweep(used).catch(function () { /* 片づけは次の機会に */ });
+    });
   }
   function log(name, val) { if (window.Log) Log.ev(name, val); }   // 利用ログ(log.js)。読み込めなくてもアプリは動く
+  var synced = false;   // 同期の準備ができたか(写真を読み出してから始める)
+  var moved = false;    // 同期を始めたあとで、ほかのタブが新しい形に移った
   function save(fromSync) {
-    try { localStorage.setItem(KEY, JSON.stringify({ items: items, customTags: customTags })); if (window.Sync) Sync.changed(); if (window.Groups) Groups.saved(!fromSync); return true; }
-    catch (e) { log('fail', 'save'); if (!fromSync) toast('保存できませんでした。写真が多すぎるかもしれません。古い記録の写真を外してください。'); return false; }
+    try {
+      var p = pack(); ls(slim ? KEY : OLD, p.text); raw = p.text; settle(p.wait);
+      if (synced) { Sync.changed(); if (window.Groups) Groups.saved(!fromSync); }
+      return true;
+    }
+    catch (e) { log('fail', 'save'); if (!fromSync) toast('保存できませんでした。写真が多すぎるかもしれません。古い記録か、レシピ帳の写真を外してください。'); return false; }
   }
   var toastTimer;
   function toast(msg, undo) {
@@ -591,7 +733,7 @@
     if (moved) items = items.map(function (x) { return x.id === to.id ? to : x; });
   }
   /* ブラウザの保存場所(localStorage)の使用量。上限はおよそ5MBで、同じサイトにあるレシピ帳と分け合っている。
-     写真は文字に直して入れているので、使用量の大半は写真になる。 */
+     Cafe Note の写真は別の場所にあるので、ここには入らない(前の形のままの端末を除く)。 */
   var STORE_LIMIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent) ? 2.5e6 : 5e6;   // iPhone と Safari は1文字を2つ分で数えるので、入る文字数は半分
   function storageRatio() {
     var n = 0;
@@ -600,8 +742,12 @@
   }
   function storageHtml() {
     var r = storageRatio(), pct = Math.min(100, Math.round(r * 100));
+    var seen = {}, n = 0, size = 0;
+    eachPhoto(items, function (u) { var k = Photos.isPhoto(u) && Photos.keyOf(u); if (k && !seen[k]) { seen[k] = 1; n++; size += u.length; } });
     return '<div class="hbar" style="grid-template-columns:96px 1fr 44px"><span>保存容量</span><div class="tr"><i style="width:' + pct + '%;' + (r > 0.8 ? 'background:#b3261e' : '') + '"></i></div><span>' + pct + '%</span></div>' +
-      '<p class="sm" style="margin-top:0">約' + (r * 5).toFixed(1) + 'MB / 5MB(目安。レシピ帳と共有)。' + (r > 0.8 ? '残りが少なくなっています。古い記録の写真を外すと空きます。' : '大半は写真です。') + '</p>';
+      '<p class="sm" style="margin-top:0">約' + (r * 5).toFixed(1) + 'MB / 5MB(目安。レシピ帳と共有)。' +
+      (slim ? (r > 0.8 ? '残りが少なくなっています。レシピ帳の写真を外すと空きます。' : 'Cafe Note の写真は、ここには入りません。') + (n ? '写真' + n + '枚(約' + (size / 1e6).toFixed(1) + 'MB)は、端末の中の広い場所に保存しています。' : '')
+        : (r > 0.8 ? '残りが少なくなっています。古い記録の写真を外すと空きます。' : '大半は写真です。')) + '</p>';
   }
   function total(it) { return (it.orders || []).reduce(function (s, o) { return s + (Number(o.p) || 0); }, 0); }
   function allTags() {
@@ -673,7 +819,7 @@
     document.querySelectorAll('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     $('fab').hidden = (t === 'map' || t === 'stats');   // 記録の画面が0軒のときは、renderList でも隠す
     render(); window.scrollTo(0, 0);
-    if (t === 'stats' && window.Groups) Groups.show();
+    if (t === 'stats' && synced && window.Groups) Groups.show();
     if (t !== 'map') { openShow(false); if (sel) closeShop(); }
   }
   document.addEventListener('click', function (e) {
@@ -704,11 +850,11 @@
       : starsHtml(it.rating || 0) + '<span class="meta">' + meta + '</span>' + (sub ? '<span class="meta">' + sub + '</span>' : '');
     var had = photo ? [] : (it.orders || []).map(function (o) { return o.n; }).filter(Boolean).slice(0, 3);   // 写真がないときは、頼んだもの(いちばん新しい回)を文字で
     var ordered = had.length ? '<span class="had">' + had.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</span>' : '';
-    return '<button class="tc" data-open="' + esc(it.id) + '"><span class="ph' + (photo ? '' : ' noimg') + '">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : ordered) + '<span class="name">' + esc(it.name) + '</span></span>' + body + '</button>';
+    return '<button class="tc" data-open="' + esc(it.id) + '"><span class="ph' + (photo ? '' : ' noimg') + '">' + (photo ? '<img src="' + esc(pic(photo)) + '" alt="">' : ordered) + '<span class="name">' + esc(it.name) + '</span></span>' + body + '</button>';
   }
   function rowHtml(it) {
     var meta = [it.area, shortDate(it.date)].filter(Boolean).map(esc).join(' ・ ');
-    return '<button class="card" data-open="' + esc(it.id) + '">' + (it.photo ? '<div class="thumb"><img src="' + esc(it.photo) + '" alt=""></div>' : '') + '<div class="body">' +
+    return '<button class="card" data-open="' + esc(it.id) + '">' + (it.photo ? '<div class="thumb"><img src="' + esc(pic(it.photo)) + '" alt=""></div>' : '') + '<div class="body">' +
       '<div class="name">' + esc(it.name) + '</div><div class="meta">' + meta + '</div>' + (it.memo ? '<div class="memo">' + esc(it.memo) + '</div>' : '') + '</div></button>';
   }
   function renderList() {
@@ -765,9 +911,9 @@
   function find(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
   function photosHtml(x) {
     var shots = photosOf(x);
-    if (shots.length === 1) return '<img class="hero" src="' + esc(shots[0]) + '" alt="">';
+    if (shots.length === 1) return '<img class="hero" src="' + esc(pic(shots[0])) + '" alt="">';
     if (!shots.length) return '';
-    return '<div class="gallery">' + shots.map(function (u) { return '<img class="hero" src="' + esc(u) + '" alt="">'; }).join('') + '</div><div class="sm gcount" data-n="' + shots.length + '">1 / ' + shots.length + '(横にスライド)</div>';
+    return '<div class="gallery">' + shots.map(function (u) { return '<img class="hero" src="' + esc(pic(u)) + '" alt="">'; }).join('') + '</div><div class="sm gcount" data-n="' + shots.length + '">1 / ' + shots.length + '(横にスライド)</div>';
   }
   /* 1回分の中身。shop が true なら、店で共通のこと(エリア・日付・タグ)は外で出すので省く */
   function recordHtml(it, shop) {
@@ -818,7 +964,7 @@
     if (it.status === 'want') h += '<div class="row" style="margin-top:24px"><button class="btn primary" data-d="went">行った! 記録する</button></div>';
     h += (many ? '' : '<div class="row"><button class="btn danger" data-d="del">この記録を削除</button></div>') + '</div>';
     var d = $('detail'); d.innerHTML = h; d.hidden = false; d.scrollTop = 0;
-    if (visits.length && window.Groups) Groups.mountDetail($('shareBox'), it.id);
+    if (visits.length && synced && window.Groups) Groups.mountDetail($('shareBox'), it.id);
     Array.prototype.forEach.call(d.querySelectorAll('.gallery'), function (g) {
       g.addEventListener('scroll', function () { var c = g.nextElementSibling; c.textContent = (Math.round(g.scrollLeft / g.clientWidth) + 1) + ' / ' + c.dataset.n + '(横にスライド)'; }, { passive: true });
     });
@@ -826,7 +972,7 @@
   }
   function closeDetail() { $('detail').hidden = true; document.body.style.overflow = ''; detailId = null; freshFriends(); }
   /* 店の画面を閉じたときや、アプリに戻ってきたときに、地図の友達の店を新しくする(1分以内に読んでいれば、読み直さない) */
-  function freshFriends() { if (tab === 'map' && window.Groups) Groups.loadFriends(); }
+  function freshFriends() { if (tab === 'map' && synced && window.Groups) Groups.loadFriends(); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') freshFriends(); });
   $('detail').addEventListener('click', function (e) {
     var b = e.target.closest('[data-d]'); if (!b) return;
@@ -1542,7 +1688,7 @@
     var list = photosOf(ed);
     $('photoList').innerHTML = !list.length ? '<button type="button" class="photoin empty" data-padd="1">タップして写真を選ぶ</button>' :
       '<div class="photos">' + list.map(function (u, i) {
-        return '<div class="pt"><button type="button" data-pcover="' + i + '" aria-label="' + (i + 1) + '枚目を表紙にする"><img src="' + esc(u) + '" alt=""></button>' +
+        return '<div class="pt"><button type="button" data-pcover="' + i + '" aria-label="' + (i + 1) + '枚目を表紙にする"><img src="' + esc(pic(u)) + '" alt=""></button>' +
           '<button type="button" class="px" data-pdel="' + i + '" aria-label="' + (i + 1) + '枚目を外す">×</button>' + (i === 0 ? '<span>表紙</span>' : '') + '</div>';
       }).join('') + (list.length < MAX_PHOTOS ? '<button type="button" class="pt" data-padd="1">＋ 足す</button>' : '') + '</div>';
     $('photoNote').textContent = list.length > 1 ? '写真を押すと、その写真が表紙になります。' : '';
@@ -1561,7 +1707,9 @@
         var max = 720, r = Math.min(1, max / Math.max(img.width, img.height));   // 容量を節約するため、少し小さめにして保存する
         var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.7));
+        URL.revokeObjectURL(url);
+        var u = c.toDataURL('image/jpeg', 0.7), go = function () { ok(u); };
+        if (slim) Photos.put([u]).then(go, go); else go();   // 先にしまっておくと、保存のときに空きを使わない
       };
       img.onerror = function () { URL.revokeObjectURL(url); toast('読み込めない写真がありました'); ok(''); };
       img.src = url;
@@ -1744,7 +1892,7 @@
     coffee: '<rect x="3.6" y="3.6" width="6.8" height="6.8" transform="rotate(45 7 7)" fill="#fff" stroke="#66605e" stroke-width="1.8"/>',
     group: '<rect x="1.8" y="1.8" width="10.4" height="10.4" fill="#fff" stroke="#121212" stroke-width="2"/>'
   };
-  function friends() { return (window.Groups && Groups.friends()) || null; }   // グループに入っていない人・ログインしていない人は null
+  function friends() { return (synced && window.Groups && Groups.friends()) || null; }   // グループに入っていない人・ログインしていない人は null
   function drawKinds(n) {
     var f = friends(), on = [];
     function line(key, name, icon, count, shown) {
@@ -1856,6 +2004,7 @@
   function setSheet(at) {
     sheetAt = at;
     var el = $('mapSheet'); el.style.height = sheetH(at) + 'px'; el.dataset.at = at;
+    $('mapWrap').style.setProperty('--top', topH() + 'px');
     $('mapWrap').style.setProperty('--sheet', (el.hidden ? 0 : sheetH(at === 'full' ? 'half' : at)) + 'px');   // 現在地のボタンと出典を、欄の上に逃がす
     $('sheetGrip').setAttribute('aria-label', at === 'peek' ? '欄を広げる' : at === 'half' ? '欄をもっと広げる' : '欄を1行に縮める');
     $('sheetBody').inert = at === 'peek'; $('sheetX').hidden = !sel && at === 'peek';
@@ -1986,7 +2135,7 @@
     if (f) f.groups.forEach(function (g) { per[g.id] = buildBuckets(g.id).length; });
     drawKinds({ visited: pts.filter(function (p) { return p.status !== 'want'; }).length, want: pts.filter(function (p) { return p.status === 'want'; }).length,
       spec: free.filter(isSpec).length, coffee: free.filter(function (c) { return !isSpec(c); }).length, groups: per });
-    if (!keep && window.Groups) Groups.loadFriends();
+    if (!keep && synced && window.Groups) Groups.loadFriends();
     if (sel) keep = true;                    // 店を選んでいる間は、地図を動かさない
     if (!spots || (!keep && spotsBad)) loadSpots().then(function () { if (tab === 'map') renderMap(true); });
     if (typeof L === 'undefined') { $('map').innerHTML = '<div class="empty">地図を読み込めませんでした。<br>ネットにつないでから開き直してください。</div>'; drawSheet(); return; }
@@ -1998,7 +2147,6 @@
       map.createPane('spots').style.zIndex = 390;   // ひし形は、自分の記録の丸(400)より下に置く
       layer = L.layerGroup().addTo(map);
       var zc = function () { var z = map.getZoom(); $('map').classList.toggle('far', z < 13); $('map').classList.toggle('z16', z >= 16); };
-    $('mapWrap').style.setProperty('--top', topH() + 'px');
       map.on('zoomend', zc); zc();
       map.on('click', function () { if (sel) closeShop(); if (!$('mapSheet').hidden) setSheet('peek'); });   // 何もない所を押したら、欄をしまう
     }
@@ -2298,7 +2446,9 @@
     $('btnLoginTop').hidden = !!(window.Sync && Sync.isLoggedIn());   // ログイン済みなら、入口のボタンは出さない
     if (tab === 'list') renderList(); else if (tab === 'want') renderWant(); else if (tab === 'map') renderMap(); else if (tab === 'stats') renderStats();
   }
-  load(); setTab('list');
+  var ready = begin(), shown = false;
+  function show() { if (!shown) { shown = true; setTab('list'); } }
+  if (!refKeys(items).length) show(); else setTimeout(show, 1200);   // 写真の読み出しが長引いたら、文字だけ先に出す
 
   /* ---------- 初めて開いたときの説明 ----------
      一度閉じたら出さない。統計画面の「使い方をもう一度見る」から開き直せる。上の枠の中身は見本(保存はしない) */
@@ -2394,10 +2544,22 @@
     }
   }
   /* もう1つのタブで保存されたら、読み直す。読み直さずにこちらで保存すると、向こうで足した記録を消してしまう */
-  window.addEventListener('storage', function (e) { if (e.key === KEY && e.newValue) { load(); redrawAll(); } });
-  if (window.Sync) {
+  window.addEventListener('storage', function (e) { if ((e.key !== KEY && !(e.key === OLD && !slim)) || !e.newValue || e.newValue === raw) return;   // 前の形のまま動く端末は、OLD の知らせを聞く
+    var no = ++loadNo, known = {}, d;
+    try { d = JSON.parse(e.newValue).items || []; } catch (x) { return; }
+    eachPhoto(items, function (u) { if (Photos.isPhoto(u)) known[Photos.keyOf(u)] = u; });
+    if (synced && !slim && e.key === KEY) moved = true;   // このタブの同期は前の形の覚え書きを使っているので、止めて開き直す
+    slim = e.key === KEY; use(e.newValue); items = fill(items, known); redrawAll();
+    if (moved && $('editor').hidden) location.reload();
+    if (refKeys(items).length) hydrate().catch(function () {}).then(function () { if (no === loadNo) redrawAll(); });
+  });
+  function startSync() {
+    if (!window.Sync) return;
+    synced = true;
     Sync.init({
-      name: 'cafe', items: 'cafe_items', meta: 'cafe_meta',
+      name: slim ? S_NEW : S_OLD, hold: function () { return moved || refKeys(items).length > 0; }, ready: readyToSync,
+      keep: function (list) { var a = []; eachPhoto(list, function (u) { a.push(u); }); return slim ? Photos.put(a) : null; },
+      items: 'cafe_items', meta: 'cafe_meta',
       getItems: function () { return items; },
       setItems: function (a) { items = a; return save(true); },   // 入りきらなければ false(同期が、受け取りをやめて知らせる)
       getMeta: function () { return { customTags: customTags }; },
@@ -2414,6 +2576,7 @@
     if (window.Groups) Groups.init({ box: $('groupBox'), sheet: $('groupSheet'), toast: toast, visible: function () { return tab === 'stats'; }, app: shareApp, onFriends: function () { if (tab === 'map') renderMap(true); } });
     if (window.Log) Log.watchAuth($('syncBox'));
   }
+  ready.then(function () { var early = shown; startSync(); if (early) { redrawAll(); if (tab === 'stats' && synced && window.Groups) Groups.show(); } else show(); });
 })();
 </script>
 </body>

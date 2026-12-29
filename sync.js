@@ -200,6 +200,8 @@
     return seq(chunks(get, 20), function (ch) {
       var list = ch.map(function (id) { return encodeURIComponent('"' + id.replace(/"/g, '') + '"'); }).join(',');
       return rest('GET', cfg.items + '?select=id,data&id=in.(' + list + ')').then(function (rows) { (rows || []).forEach(function (r) { fetched[r.id] = r.data; }); });
+    }).then(function () {                      // 写真を先にしまうアプリは、ここでしまう。失敗しても、記録と一緒に保存してみる
+      if (cfg.keep) return Promise.resolve(cfg.keep(Object.keys(fetched).map(function (id) { return fetched[id] || {}; }))).catch(function () { /* 何もしない */ });
     }).then(function () {
       // 受け取っている間に、この端末で直した・消した記録は、上書きしない(次の同期で、こちらの内容を送る)
       var same = function (id) { return at(id) === was[id]; };
@@ -222,6 +224,7 @@
   }
   function pushItems(ids, uid) {
     if (!ids.length) return Promise.resolve();
+    if (cfg.hold && cfg.hold()) return Promise.reject(new Error('端末の写真を読み出しています'));
     var have = {}, rows = [], gone = [];
     cfg.getItems().forEach(function (it) { have[it.id] = it; });
     ids.forEach(function (id) {
@@ -277,7 +280,15 @@
     if (stranger) { setStatus('other', ''); return Promise.resolve(); }
     if (!st.uid && !st.last) own(me);          // 初めてのログイン: いま端末にある記録は、この人のもの
     running = true; pulled = false; runUid = uid; setStatus('busy', '同期中…');
-    return Promise.resolve().then(function () {
+    return Promise.resolve().then(function () {   // 端末の記録がそろっていないアプリは、先にそろえる(欠けたまま送ると、クラウドの分まで消える)
+      if (cfg.ready) return cfg.ready(function (ids) {
+        var all = [];
+        return seq(chunks(ids, 20), function (ch) {
+          return rest('GET', cfg.items + '?select=id,data&id=in.(' + ch.map(function (id) { return encodeURIComponent('"' + id.replace(/"/g, '') + '"'); }).join(',') + ')').then(function (r) { all = all.concat(r || []); });
+        }).then(function () { return all; });
+      }, function (it) { st.h[it.id] = hash(canon(it)); });
+    }).then(function () {
+      if (cfg.hold && cfg.hold()) throw new Error('端末の写真を読み出しています。少し待って、もう一度試してください');
       stamp(); upTo = Date.now();
       return rest('GET', cfg.items + '?select=id,updated_at,deleted');
     }).then(function (rows) {
@@ -342,7 +353,7 @@
   /* ---------- アプリから呼ぶもの ---------- */
   function changed() {
     if (!cfg || applying) return;
-    try { stamp(); } catch (e) { return; }
+    if (!(cfg.hold && cfg.hold())) try { stamp(); } catch (e) { return; }
     clearTimeout(timer);
     timer = setTimeout(run, 1500);
   }
