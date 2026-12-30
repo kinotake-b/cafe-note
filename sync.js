@@ -271,6 +271,15 @@
       }
     });
   }
+  /* クラウドの記録の一覧。サーバーが1回に返す件数には上限があるので、空が返るまで続きを読む。
+     途中で読めなければ、同期ごと失敗にする(欠けた一覧で進めると、古い内容で上書きするおそれがある) */
+  function listAll(got) {
+    return rest('GET', cfg.items + '?select=id,updated_at,deleted&order=id&limit=1000&offset=' + got.length).then(function (r) {
+      if (!r || !r.length) return got;
+      if (got.length >= 100000) throw new Error('記録が多すぎて、同期できませんでした');
+      return listAll(got.concat(r));
+    });
+  }
   function run() {
     if (!cfg || !configured() || !getAuth()) return Promise.resolve();
     if (running) { again = true; return Promise.resolve(); }
@@ -290,7 +299,7 @@
     }).then(function () {
       if (cfg.hold && cfg.hold()) throw new Error('端末の写真を読み出しています。少し待って、もう一度試してください');
       stamp(); upTo = Date.now();
-      return rest('GET', cfg.items + '?select=id,updated_at,deleted');
+      return listAll([]);
     }).then(function (rows) {
       var remote = {}, pull = [], push = [];
       (rows || []).forEach(function (r) { remote[r.id] = { t: Date.parse(r.updated_at), del: !!r.deleted }; });

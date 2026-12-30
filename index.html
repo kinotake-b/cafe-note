@@ -51,6 +51,7 @@
   a.btn { text-decoration: none; }
   .btn:active { transform: scale(.98); }
   .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .55; }
   .btn.line { background: var(--bg); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
   .btn.text { background: none; color: var(--sub); font-weight: 500; padding: 0 8px; }
   .btn.danger { background: none; color: #b3261e; font-weight: 500; }
@@ -532,7 +533,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="photos.js?v=1"></script>
-<script src="sync.js?v=6"></script>
+<script src="sync.js?v=7"></script>
 <script src="groups.js?v=4"></script>
 <script src="log.js?v=2"></script>
 <script>
@@ -771,12 +772,20 @@
     return /^https?:\/\/[^\s\/]+\.[^\s]+$/i.test(t) ? t : '';
   }
   /* 「@name」「name」「共有で出るURL」のどれでも、アカウントのURLにそろえる(後ろの追跡用の文字は落とす) */
+  /* 行き先(ホスト名)が Instagram のURLなら、調べた結果を返す。文字の中に instagram.com があるだけでは通さない */
+  function instaPage(t) {
+    try {
+      var u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t);
+      return /^https?:$/.test(u.protocol) && /(^|\.)instagram\.com$/.test(u.hostname) ? u : null;
+    } catch (e) { return null; }
+  }
   function instaUrl(t) {
     t = String(t || '').trim(); if (!t) return '';
-    var m = t.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+    var link = t.match(/https?:\/\/\S+/i), s = link ? link[0] : t.replace(/^[^a-z0-9@]+/i, '');   // 前に説明の文字が付いていてもよい
+    var page = instaPage(s), m = page && page.pathname.match(/^\/+([A-Za-z0-9._]+)/);
     if (m) {
       if (/^(accounts|direct|about|legal|developer)$/i.test(m[1])) return '';   // ログイン画面など、お店ではないページ
-      if (/^(p|reel|reels|stories|explore|tv)$/i.test(m[1])) return webUrl(t.split('?')[0]);
+      if (/^(p|reel|reels|stories|explore|tv)$/i.test(m[1])) return webUrl(s.split('?')[0]);
       return 'https://www.instagram.com/' + m[1] + '/';
     }
     m = t.match(/^@?([A-Za-z0-9._]{1,30})$/);
@@ -1048,6 +1057,7 @@
     $('shopSec').open = ed.tags.length > 0;
     edSnap = edState();
     drawPlace();
+    photoJob = null; saveWaiting(false);
     $('editor').hidden = false; $('editor').scrollTop = 0; document.body.style.overflow = 'hidden';
   }
   /* 畳んである「場所と日付」の見出しに、いま入っている内容を出す */
@@ -1130,11 +1140,12 @@
       var m = x.match(/^https?:\/\/(?:www\.)?google\.[a-z.]+\/(?:url|goto)\?(?:[^#]*&)?(?:q|url)=(https?[^&#]+)/i);
       try { return m ? decodeURIComponent(m[1]) : x; } catch (e) { return x; }
     });
-    var u = urls.filter(function (x) { return /^(@|https?:\/\/([a-z0-9-]+\.)*instagram\.com)/i.test(x); })[0] || urls[0];
+    var u = urls.filter(function (x) { return x.charAt(0) === '@' || (/^https?:/i.test(x) && instaPage(x)); })[0] || urls[0];
     if (!u) { linkSay('コピーした内容に、リンクが見つかりませんでした。', true); return; }
-    if (/instagram\.com\/(p|reel|reels|stories|explore|tv)\//i.test(u)) { linkSay('これは投稿のリンクです。お店のプロフィールを開いて、そのリンクをコピーしてください。', true); return; }
+    var page = u.charAt(0) === '@' ? null : instaPage(u);
+    if (page && /^\/+(p|reel|reels|stories|explore|tv)\//i.test(page.pathname)) { linkSay('これは投稿のリンクです。お店のプロフィールを開いて、そのリンクをコピーしてください。', true); return; }
     if (/^https?:\/\/(([a-z0-9-]+\.)*google\.[a-z.]+\/(search|url|goto)|share\.google|g\.co\/)/i.test(u)) { linkSay('これはGoogleの検索や中継のリンクです。お店のページを開いてから、画面のアドレスをコピーしてください。', true); return; }
-    var isInsta = u.charAt(0) === '@' || /instagram\.com/i.test(u);
+    var isInsta = u.charAt(0) === '@' || !!page;
     var v = isInsta ? instaUrl(u) : webUrl(u);
     if (!v) { linkSay('このリンクは入れられませんでした。', true); return; }
     $(isInsta ? 'fInsta' : 'fWeb').value = v; $('linkPick').innerHTML = ''; drawLinks();
@@ -1500,7 +1511,7 @@
   }
   function closeEditor() {
     if (ed && ed._isNew) log('add', 'cancel');   // 保存できたときは、ここに来る前に _isNew が消えている
-    $('editor').hidden = true; document.body.style.overflow = ''; ed = null;
+    $('editor').hidden = true; document.body.style.overflow = ''; ed = null; photoJob = null; saveWaiting(false);
     var back = returnTo; returnTo = null;
     if (back && find(back.id)) { openDetail(back.id); $('detail').scrollTop = back.top; }
   }
@@ -1700,29 +1711,44 @@
     else if (b.dataset.pdel != null) { list.splice(Number(b.dataset.pdel), 1); setPhotos(list); }
     else if (Number(b.dataset.pcover) > 0) { list.unshift(list.splice(Number(b.dataset.pcover), 1)[0]); setPhotos(list); }
   });
-  function shrinkPhoto(f) {
+  function shrinkPhoto(f) {   // 失敗しても、時間がかかりすぎても、必ず終わる(入れられなかった写真は '')
     return new Promise(function (ok) {
-      var url = URL.createObjectURL(f), img = new Image();
+      var url = URL.createObjectURL(f), img = new Image(), done = false;
+      var end = function (u) { if (done) return; done = true; clearTimeout(limit); URL.revokeObjectURL(url); ok(u); };
+      var fail = function () { if (done) return; toast('読み込めない写真がありました'); end(''); };
+      var limit = setTimeout(fail, 20000);
       img.onload = function () {
-        var max = 720, r = Math.min(1, max / Math.max(img.width, img.height));   // 容量を節約するため、少し小さめにして保存する
-        var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        var u = c.toDataURL('image/jpeg', 0.7), go = function () { ok(u); };
-        if (slim) Photos.put([u]).then(go, go); else go();   // 先にしまっておくと、保存のときに空きを使わない
+        try {
+          var max = 720, r = Math.min(1, max / Math.max(img.width, img.height));   // 容量を節約するため、少し小さめにして保存する
+          var c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var u = c.toDataURL('image/jpeg', 0.7), go = function () { end(u); };
+          if (slim) Photos.put([u]).then(go, go); else go();   // 先にしまっておくと、保存のときに空きを使わない
+        } catch (e) { fail(); }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); toast('読み込めない写真がありました'); ok(''); };
+      img.onerror = fail;
       img.src = url;
     });
   }
+  /* 写真の準備が終わる前に「保存」が押されたら、終わってから1回だけ保存する */
+  var photoJob = null;   // { ed: 編集中の記録, left: 残りの回数, failed: 入れられない写真があった, save: 保存が押された }
+  function photoBusy() { return !!(photoJob && photoJob.ed === ed); }
+  function saveWaiting(on) { $('edSave').disabled = on; $('edSave').textContent = on ? '写真を準備中…' : '保存'; }
   $('fPhoto').addEventListener('change', function (e) {
     var files = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
     if (!files.length || !ed) return;
     var draft = ed, room = MAX_PHOTOS - photosOf(ed).length;
     if (files.length > room) toast('写真は4枚までです。先に選んだ' + room + '枚を入れます');
+    var job = photoBusy() ? photoJob : (photoJob = { ed: ed, left: 0, failed: false, save: false });
+    job.left++;
     Promise.all(files.slice(0, room).map(shrinkPhoto)).then(function (urls) {
-      if (ed !== draft) return;   // 読み込み中に画面を閉じた場合は何もしない
+      if (ed !== draft || photoJob !== job) return;   // 読み込み中に画面を閉じた場合は何もしない
       setPhotos(photosOf(ed).concat(urls.filter(Boolean)).slice(0, MAX_PHOTOS));
+      if (urls.some(function (u) { return !u; })) job.failed = true;
+      if (--job.left) return;
+      photoJob = null; saveWaiting(false);
+      if (!job.save) return;
+      if (job.failed) toast('入れられなかった写真があります。確かめて、もう一度「保存」を押してください'); else $('edSave').click();
     });
   });
 
@@ -1741,10 +1767,10 @@
   });
 
   $('edCancel').addEventListener('click', function () {
-    if (edState() === edSnap || confirm('編集を閉じます。保存していない内容は消えます。')) closeEditor();   // 何も変えていなければ確認しない
+    if ((!photoBusy() && edState() === edSnap) || confirm('編集を閉じます。保存していない内容は消えます。')) closeEditor();   // 何も変えていなければ確認しない
   });
   window.addEventListener('beforeunload', function (e) {   // 入力中に「戻る」や再読み込みをしたとき、消える前に確かめる
-    if (ed && !$('editor').hidden && edState() !== edSnap) { e.preventDefault(); e.returnValue = ''; }
+    if (ed && !$('editor').hidden && (photoBusy() || edState() !== edSnap)) { e.preventDefault(); e.returnValue = ''; }
   });
   /* 編集している間に、別の端末の直しが届いていたら合わせる。ここで変えていない項目は、届いたほうを残す */
   function mergeEdit(cur) {
@@ -1765,6 +1791,7 @@
   $('edSave').addEventListener('click', function () {
     var name = $('fName').value.trim();
     if (!name) { toast('店名を入れてください'); $('fName').focus(); return; }
+    if (photoBusy()) { photoJob.save = true; saveWaiting(true); return; }
     if (ed.status !== 'want' && $('newTag').value.trim()) $('btnNewTag').click();   // 「追加」を押し忘れたタグも入れる
     ed.name = name; ed.area = $('fArea').value.trim(); ed.date = $('fDate').value;
     ed.drink = $('fDrink').value.trim(); ed.beans = $('fBeans').value.trim(); ed.roast = $('fRoast').value; ed.temp = $('fTemp').value;
