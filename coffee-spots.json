@@ -1,7 +1,7 @@
 {
 "license": "地図データ © OpenStreetMap contributors、ODbL(https://www.openstreetmap.org/copyright)。この一覧も ODbL で公開しています。osm が gsi/ で始まる店は OpenStreetMap に載っていない店で、位置は住所から国土地理院の住所検索で出したもの(出典: 国土地理院)",
-"area": "東京(渋谷・新宿・代々木・代々木公園・代々木八幡、大岡山・自由が丘)、京都、鎌倉と、東京都・神奈川県のスペシャルティの有名店。範囲の細かい決め方は元の一覧(app-research/specialty-list/)を参照",
-"made": "2026-12-23",
+"area": "東京(渋谷・新宿・代々木・代々木公園・代々木八幡、大岡山・自由が丘)、京都、鎌倉、浜松と、東京都・神奈川県のスペシャルティの有名店。範囲の細かい決め方は元の一覧(app-research/specialty-list/)を参照",
+"made": "2026-12-30",
 "judge": "スペシャルティ=店自身のページで産地・精製・焙煎所の名前、または「スペシャルティ」の記載を確かめた店。準スペシャルティ・未判定はアプリでは「コーヒー店」として出す",
 "shops": [
 {
@@ -2372,6 +2372,88 @@
 "コーヒーマメヤ",
 "マメヤ",
 "表参道"
+]
+},
+{
+"osm": "gsi/tribute-kyoto",
+"name": "TRIBUTE COFFEE",
+"lat": 35.009167,
+"lng": 135.769531,
+"judge": "スペシャルティ",
+"alt": [
+"トリビュートコーヒー"
+]
+},
+{
+"osm": "node/12174289899",
+"name": "喫茶葦島",
+"lat": 35.008606,
+"lng": 135.769308,
+"judge": "スペシャルティ",
+"alt": [
+"きっさあしじま",
+"アシジマ"
+]
+},
+{
+"osm": "gsi/sot-kyoto-shichijo",
+"name": "SÖT COFFEE ROASTER 京都七条",
+"lat": 34.991283,
+"lng": 135.769424,
+"judge": "スペシャルティ",
+"alt": [
+"SOT COFFEE",
+"ソットコーヒー"
+]
+},
+{
+"osm": "node/5860614726",
+"name": "West Goat Coffee",
+"lat": 34.704286,
+"lng": 137.731109,
+"judge": "スペシャルティ",
+"alt": [
+"ウエストゴートコーヒー"
+]
+},
+{
+"osm": "gsi/about-life-shibuya1",
+"name": "ABOUT LIFE COFFEE BREWERS 渋谷一丁目店",
+"lat": 35.661572,
+"lng": 139.703094,
+"judge": "スペシャルティ",
+"alt": [
+"アバウトライフコーヒーブルワーズ"
+]
+},
+{
+"osm": "gsi/single-o-shibuya",
+"name": "Single O Shibuya Cafe",
+"lat": 35.65947,
+"lng": 139.705032,
+"judge": "スペシャルティ",
+"alt": [
+"シングルオー"
+]
+},
+{
+"osm": "node/13461517902",
+"name": "BONGENCOFFEE TOKYO GINZA",
+"lat": 35.671042,
+"lng": 139.770844,
+"judge": "スペシャルティ",
+"alt": [
+"ボンゲンコーヒー"
+]
+},
+{
+"osm": "node/13240347816",
+"name": "BONGENCOFFEE TOKYO NIHONBASHI",
+"lat": 35.676849,
+"lng": 139.773696,
+"judge": "準スペシャルティ",
+"alt": [
+"ボンゲンコーヒー"
 ]
 }
 ],
