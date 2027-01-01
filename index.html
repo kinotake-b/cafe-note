@@ -533,8 +533,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="photos.js?v=1"></script>
-<script src="sync.js?v=7"></script>
-<script src="groups.js?v=4"></script>
+<script src="sync.js?v=8"></script>
+<script src="groups.js?v=5"></script>
 <script src="log.js?v=2"></script>
 <script>
 (function () {
@@ -884,7 +884,7 @@
     var rows = shops.filter(function (v) { return (!minR || rate(v) >= minR) && v.some(hit); });
     var sort = $('fSort').value;
     rows.sort(function (a, b) {
-      if (sort === 'old') return firstVisit(a).localeCompare(firstVisit(b));
+      if (sort === 'old') { var fa = firstVisit(a), fb = firstVisit(b); return fa && fb ? fa.localeCompare(fb) : fa ? -1 : fb ? 1 : 0; }   // 日付のない店は最後
       if (sort === 'rate') return rate(b) - rate(a) || byNewest(a[0], b[0]);
       if (sort === 'name') return a[0].name.localeCompare(b[0].name, 'ja');
       return byNewest(a[0], b[0]);
@@ -2576,7 +2576,7 @@
     try { d = JSON.parse(e.newValue).items || []; } catch (x) { return; }
     eachPhoto(items, function (u) { if (Photos.isPhoto(u)) known[Photos.keyOf(u)] = u; });
     if (synced && !slim && e.key === KEY) moved = true;   // このタブの同期は前の形の覚え書きを使っているので、止めて開き直す
-    slim = e.key === KEY; use(e.newValue); items = fill(items, known); redrawAll();
+    slim = e.key === KEY; use(e.newValue); items = fill(items, known); if (synced && window.Groups && Groups.reread) Groups.reread(); redrawAll();
     if (moved && $('editor').hidden) location.reload();
     if (refKeys(items).length) hydrate().catch(function () {}).then(function () { if (no === loadNo) redrawAll(); });
   });
@@ -2597,6 +2597,8 @@
         ((b && b.customTags) || []).forEach(function (x) { if (t.indexOf(x) < 0) t.push(x); });
         return { customTags: t };
       },
+      pending: function () { return window.Groups && Groups.pending ? Groups.pending() : ''; }, retry: function () { Groups.retry(); },   // グループの友達に、まだ届いていない分
+      onSynced: function () { if (window.Groups && Groups.synced) Groups.synced(); },
       onApplied: redrawAll
     });
     Sync.mountUI($('syncBox'));

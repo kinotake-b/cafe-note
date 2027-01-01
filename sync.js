@@ -58,7 +58,7 @@
   }
   /* uid: 記録の持ち主 / hint: その人のメールの頭だけ(画面に出す目印) / sent: ここまでの変更はクラウドに届いている */
   function freshState() { return { u: {}, h: {}, del: {}, known: [], mu: 0, mh: null, last: 0, sent: 0, uid: null, hint: '' }; }
-  function saveState() { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) { /* 何もしない */ } }
+  function saveState() { try { localStorage.setItem(SKEY, JSON.stringify(st)); return true; } catch (e) { return false; } }   // 端末の空きがないと false
   function setStatus(kind, text) { status = { kind: kind, text: text }; listeners.forEach(function (f) { try { f(); } catch (e) { /* 何もしない */ } }); }
 
   /* ---------- ログイン ---------- */
@@ -142,7 +142,19 @@
   }
 
   /* ---------- 記録の持ち主 ---------- */
-  function own(a) { st.uid = a.user.id; st.hint = String(a.user.email || '').replace(/^(.{0,2})[^@]*/, '$1…'); saveState(); }
+  function own(a) { st.uid = a.user.id; st.hint = String(a.user.email || '').replace(/^(.{0,2})[^@]*/, '$1…'); return keepOwner(); }
+  /* だれの記録かを、端末に残す。残らないまま同期すると、次に別の人がログインしたとき、その人の記録として送ってしまう。
+     覚え書きの全部が入りきらないときは、前の覚え書きに持ち主の印だけを足す。それもできなければ false */
+  function keepOwner() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { /* 何もしない */ }
+    if (o && o.u && o.uid === st.uid) return true;
+    if (saveState()) return true;
+    if (!o || !o.u) o = freshState();
+    o.uid = st.uid; o.hint = st.hint;
+    try { localStorage.setItem(SKEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+  var NO_OWNER = 'この端末の空きが足りず、だれの記録かを残せないので、同期を止めています。レシピ帳の写真を外すなどして空きを作ってから、「もう一度試す」を押してください';
   /* 同じアプリを別のタブでも開いていて、そちらで記録が入れかわったら、古い中身を書き戻さないように開き直す */
   function replacedElsewhere() {
     var o = null;
@@ -213,7 +225,7 @@
       applying = true;
       try { ok = cfg.setItems(items.filter(Boolean)); if (ok === false) cfg.setItems(before); } finally { applying = false; }
       // 端末に入りきらなかった: 「受け取った」と覚えると、次に開いたとき「消した」とみなしてクラウドから消してしまう
-      if (ok === false) { var full = new Error('この端末の保存容量がいっぱいで、受け取れない記録があります。古い記録の写真を外してから、「今すぐ同期」を押してください'); full.full = true; throw full; }
+      if (ok === false) { var full = new Error('この端末の保存容量がいっぱいで、受け取れない記録があります。古い記録の写真を外してから、「もう一度試す」を押してください'); full.full = true; throw full; }
       var now = cfg.getItems(), have = {};
       now.forEach(function (it) { have[it.id] = it; });
       get.forEach(function (id) { if (have[id]) { st.u[id] = remote[id].t; st.h[id] = hash(canon(have[id])); delete st.del[id]; } });
@@ -288,6 +300,7 @@
     stranger = !!(st.uid && st.uid !== uid);
     if (stranger) { setStatus('other', ''); return Promise.resolve(); }
     if (!st.uid && !st.last) own(me);          // 初めてのログイン: いま端末にある記録は、この人のもの
+    if (st.uid && !keepOwner()) { setStatus('error', NO_OWNER); return Promise.resolve(); }
     running = true; pulled = false; runUid = uid; setStatus('busy', '同期中…');
     return Promise.resolve().then(function () {   // 端末の記録がそろっていないアプリは、先にそろえる(欠けたまま送ると、クラウドの分まで消える)
       if (cfg.ready) return cfg.ready(function (ids) {
@@ -305,7 +318,7 @@
       (rows || []).forEach(function (r) { remote[r.id] = { t: Date.parse(r.updated_at), del: !!r.deleted }; });
       if (!st.uid) {   // 持ち主を覚える前の版で同期した端末: 同期したはずの記録がクラウドに1件もなければ、別の人のもの
         if (st.known.length && !st.known.some(function (id) { return remote[id]; })) { stranger = true; throw new Error('STRANGER'); }
-        own(me);
+        if (!own(me)) throw new Error(NO_OWNER);
       }
       Object.keys(remote).forEach(function (id) {
         var lt = Math.max(st.u[id] || 0, st.del[id] || 0);
@@ -317,9 +330,11 @@
         .then(function () { return pushItems(push, uid); }).then(function () { if (full) throw full; });
     }).then(function () { return syncMeta(uid); })
       .then(function () {
-        st.last = Date.now(); st.sent = upTo; st.metaSent = st.mh; saveState();
-        setStatus('ok', '同期済み ' + hhmm(st.last));
+        st.last = Date.now(); st.sent = upTo; st.metaSent = st.mh;
+        var kept = saveState();                  // 残せなかったのに「同期済み」と出すと、空きがないことに気づけない
+        setStatus(kept ? 'ok' : 'error', kept ? '同期済み ' + hhmm(st.last) : 'クラウドには届きましたが、この端末の空きが足りず、同期の覚え書きを残せませんでした。レシピ帳の写真を外すなどして空きを作ってから、「もう一度試す」を押してください');
         if (pulled && cfg.onApplied) { try { cfg.onApplied(); } catch (e) { /* 何もしない */ } }
+        if (kept && cfg.onSynced) { try { cfg.onSynced(); } catch (e) { /* 何もしない */ } }   // 端末とクラウドの記録がそろったとき
       })
       .catch(function (e) {
         saveState();
@@ -426,12 +441,16 @@
       if (a) {
         el.appendChild(mk('p', 'ログイン中: ' + (a.user.email || ''), { style: 'margin:0 0 4px;font-weight:600' }));
         if (stranger) { drawStranger(el); return; }
-        var sm = mk('p', status.text || (st && st.last ? '前回の同期 ' + hhmm(st.last) : ''), { class: 'sm', style: 'margin:0' });
-        if (status.kind === 'error') sm.style.color = '#b3261e';
+        // wait: 同期は済んだが、アプリのほうにまだ届いていないものがあるとき、その説明(Cafe Note の、グループの友達に送る分)
+        var wait = (status.kind !== 'busy' && cfg.pending && cfg.pending()) || '', bad = status.kind === 'error';
+        if (bad || wait) el.appendChild(mk('p', '未同期', { style: 'margin:0;font-weight:600;color:#b3261e' }));
+        var sm = mk('p', wait && !bad ? '' : status.text || (st && st.last ? '前回の同期 ' + hhmm(st.last) : ''), { class: 'sm', style: 'margin:0' });
+        if (bad) sm.style.color = '#b3261e';
         el.appendChild(sm);
+        if (wait) el.appendChild(mk('p', wait, { class: 'sm', style: 'margin:4px 0 0;color:#b3261e' }));
         var row = mk('div', '', { class: 'row' });
-        var b1 = mk('button', '今すぐ同期', { class: 'btn line', type: 'button' });
-        b1.disabled = status.kind === 'busy'; b1.addEventListener('click', function () { run(); });
+        var b1 = mk('button', bad || wait ? 'もう一度試す' : '今すぐ同期', { class: 'btn line', type: 'button' });
+        b1.disabled = status.kind === 'busy'; b1.addEventListener('click', function () { run(); if (wait && cfg.retry) cfg.retry(); });
         var b2 = mk('button', 'ログアウト', { class: 'btn', type: 'button' });
         b2.addEventListener('click', function () { if (confirm('ログアウトします。この端末の記録はそのまま残ります。')) signOut(); });
         row.appendChild(b1); row.appendChild(b2); el.appendChild(row);
@@ -458,5 +477,5 @@
     listeners.push(draw); draw();
   }
 
-  window.Sync = { init: init, changed: changed, run: run, mountUI: mountUI, callFn: callFn, isLoggedIn: isLoggedIn, account: account, owner: function () { return (st && st.uid) || null; }, api: api, onChange: function (f) { listeners.push(f); }, punct: function (s) { return punct(s); } };
+  window.Sync = { init: init, changed: changed, run: run, mountUI: mountUI, callFn: callFn, isLoggedIn: isLoggedIn, account: account, owner: function () { return (st && st.uid) || null; }, api: api, onChange: function (f) { listeners.push(f); }, redraw: redraw, punct: function (s) { return punct(s); } };
 })();

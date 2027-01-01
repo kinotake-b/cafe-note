@@ -59,7 +59,7 @@
     return latest = Promise.all([
       Sync.api('GET', 'cafe_groups?select=id,name,created_by&order=created_at'),
       Sync.api('GET', 'cafe_group_members?select=group_id,user_id,display_name&order=joined_at'),
-      every('cafe_shared_shops?select=group_id,share_id,comment,name,area&user_id=eq.' + who + '&order=share_id,group_id')
+      every('cafe_shared_shops?select=group_id,share_id,comment,name,area,lat,lng,rating&user_id=eq.' + who + '&order=share_id,group_id')
     ]).then(function (r) {
       if (n !== seq) return latest;
       if (who !== me()) return;
@@ -96,6 +96,11 @@
         mk('span', g.name, { 'class': 'gname' }), mk('span', membersOf(g.id).length + '人 ›', { 'class': 'sm' })
       ]));
     });
+    var gone = lostShops();
+    if (gone.length) {
+      box.appendChild(mk('p', '記録が見つからない店が' + gone.length + '軒、友達に見えています。', { style: 'margin:16px 0 0' }));
+      box.appendChild(mk('div', '', { 'class': 'row' }, [mk('button', '店を確かめる', { 'class': 'btn line', type: 'button', onclick: function (e) { openSheet({ kind: 'lost' }, e.currentTarget); } })]));
+    }
     box.appendChild(mk('div', '', { 'class': 'row' }, [
       mk('button', 'コードで入る', { 'class': 'btn line', type: 'button', onclick: function (e) { openForm('join', e.currentTarget); } }),
       mk('button', 'グループを作る', { 'class': 'btn', type: 'button', onclick: function (e) { openForm('new', e.currentTarget); } })
@@ -112,8 +117,8 @@
   }
   function closeByUser() {
     if (page && page.busy) return;
-    var typed = page && (page.kind === 'share' || page.kind === 'pick') ? page.touched : page && page.kind !== 'group' && Array.prototype.some.call(sheet.querySelectorAll('input'), function (i) { return i.value.trim(); });
-    if (typed && !confirm('閉じます。' + (page.kind === 'pick' ? '選んだ内容' : '入力した内容') + 'は消えます。')) return;
+    var typed = page && (page.kind === 'share' || page.kind === 'pick' || page.kind === 'lost') ? page.touched : page && page.kind !== 'group' && Array.prototype.some.call(sheet.querySelectorAll('input'), function (i) { return i.value.trim(); });
+    if (typed && !confirm('閉じます。' + (page.kind === 'pick' || page.kind === 'lost' ? '選んだ内容' : '入力した内容') + 'は消えます。')) return;
     var back = page && page.kind === 'pick' && groupOf(page.id) ? page.id : null;
     closeSheet(); if (back) openGroup(back, null);
   }
@@ -124,7 +129,7 @@
       mk('button', '閉じる', { 'class': 'btn text', type: 'button', style: 'flex:none', onclick: closeByUser }), mk('span', title, { 'class': 'ttl gname' }), mk('span', '', { style: 'width:58px;flex:none' })])]));
     sheet.appendChild(mk('div', '', { 'class': 'page' }, kids));
   }
-  function drawSheet() { ({ group: drawGroup, share: drawShare, pick: drawPick }[page.kind] || drawForm)(); }
+  function drawSheet() { ({ group: drawGroup, share: drawShare, pick: drawPick, lost: drawLost }[page.kind] || drawForm)(); }
   function field(id, label, hint, props) {
     props.id = id; props.type = 'text'; props.autocomplete = 'off';
     if (hint) props['aria-describedby'] = id + 'Hint';
@@ -300,6 +305,7 @@
     var to = data.groups.filter(function (g) { return rowsOf(shop.ids).some(function (x) { return x.group_id === g.id; }); }).map(function (g) { return g.name; });
     el.appendChild(mk('div', '', { 'class': 'row' }, [mk('button', to.length ? '見せる相手・ひとことを変える' : 'グループに見せる', { 'class': 'btn line', type: 'button', onclick: function (e) { openSheet({ kind: 'share', rec: id }, e.currentTarget); } })]));
     if (err) el.appendChild(mk('p', '見せている相手が、今と違うかもしれません。' + err, { 'class': 'sm', style: 'margin:6px 0 0;color:' + RED }));
+    if (pending() && shop.ids.some(function (x) { return waiting(uid).dirty.indexOf(x) >= 0; })) el.appendChild(mk('p', '直した内容は、まだ届いていません。友達には、前の内容で見えています。', { 'class': 'sm', style: 'margin:6px 0 0;color:' + RED }));
     if (to.length) el.appendChild(mk('p', to.map(function (n) { return '「' + n + '」'; }).join('') + 'に見せています。', { 'class': 'sm gname', style: 'margin:6px 0 0' }));
   }
 
@@ -309,6 +315,8 @@
     return mk('label', '', { 'class': 'gcheck' }, [i, mk('span', '', { 'class': 'gname' }, [mk('span', label), sub ? mk('span', sub, { 'class': 'sm', style: 'display:block' }) : null])]);
   }
 
+  /* そのグループに今出ている、ひとこと。見せていなければ空 */
+  function wordIn(rows, g) { var o = rows.filter(function (x) { return x.group_id === g && x.comment; })[0]; return o ? o.comment : ''; }
   /* 1軒分: 相手とひとことを選び、友達に見える形を確かめてから見せる */
   function drawShare() {
     var p = page, shop = app.shop(p.rec), c = shop.card, now = rowsOf(shop.ids);
@@ -316,7 +324,8 @@
     p.to = had.slice(); if (!had.length && data.groups.length === 1) p.to = [data.groups[0].id];
     var old = now.filter(function (x) { return x.comment; })[0], who = mk('span', '', { 'class': 'gname' }), said = mk('p', '', { 'class': 'gname', style: 'margin:8px 0 0' });
     var text = mk('textarea', '', { id: 'gWord', rows: '3', maxlength: '140', 'aria-describedby': 'gWordHint' }); text.value = old ? old.comment : '';
-    var go = mk('button', '', { 'class': 'btn primary block', type: 'button', style: 'margin-top:12px', onclick: function () { sendShare(p, had, text.value); } });
+    var words = had.map(function (g) { return wordIn(now, g); }), mixed = words.some(function (w) { return w !== words[0]; });   // グループごとに違うひとことが入っている
+    var go = mk('button', '', { 'class': 'btn primary block', type: 'button', style: 'margin-top:12px', onclick: function () { sendShare(p, had, text.value, old ? old.comment : ''); } });
     function redraw() {
       var names = []; data.members.forEach(function (m) { if (m.user_id === uid && p.to.indexOf(m.group_id) >= 0 && names.indexOf(m.display_name) < 0) names.push(m.display_name); });
       who.textContent = names.join('、'); view.hidden = !p.to.length; seen.hidden = !p.to.length;
@@ -337,13 +346,17 @@
       kids.push(check(g.name, membersOf(g.id).length + '人', p.to.indexOf(g.id) >= 0, function (on) { p.to = p.to.filter(function (x) { return x !== g.id; }); if (on) p.to.push(g.id); redraw(); }));
     });
     kids.push(mk('label', 'ひとこと(なくてもかまいません)', { 'class': 'f', 'for': 'gWord' }), text, mk('p', '140文字まで。記録のメモは、友達には見えません。', { 'class': 'sm', id: 'gWordHint', style: 'margin:6px 0 0' }));
+    if (mixed) kids.push(mk('p', '今のひとことは、グループごとに違います。' + had.map(function (g, i) { return '「' + groupOf(g).name + '」は' + (words[i] ? '「' + words[i] + '」' : 'なし'); }).join('、') + '。上の欄を書きかえると、選んだ相手すべてが同じ文になります。書きかえなければ、今のままです。', { 'class': 'sm gname', style: 'margin:6px 0 0' }));
     kids.push(mk('h2', '友達に見える形', { 'class': 'sec' }), view, seen, mk('p', '', { id: 'gMsg', role: 'alert', style: 'margin:12px 0 0;color:' + RED }), go);
     frame('グループに見せる', kids); redraw();
     setTimeout(function () { if (page === p) redraw(); }, 0);      // 地図は、画面に出て大きさが決まってから描く
   }
-  function sendShare(p, had, word) {
+  function sendShare(p, had, word, first) {
     if (!p.to.length && !had.length) { say('見せる相手を選んでください。'); return; }
-    var plan = [{ rec: p.rec, to: p.to.slice(), comment: function () { return clip(word, 140); } }];
+    var plan = [{ rec: p.rec, add: p.to.filter(function (g) { return had.indexOf(g) < 0; }), cut: had.filter(function (g) { return p.to.indexOf(g) < 0; }), none: !p.to.length,
+      comment: function (rows, g) {                     // 書きかえていなければ、前から見せているグループの分は変えない。この画面で選んでいないグループの分も変えない
+        return p.to.indexOf(g) < 0 || (word === first && rows.some(function (x) { return x.group_id === g; })) ? wordIn(rows, g) : clip(word, 140);
+      } }];
     send(p, plan, function () { return !p.to.length ? '見せるのをやめました' : had.length ? '変更を保存しました' : 'グループに見せました'; });
   }
 
@@ -368,9 +381,7 @@
     }
     go.addEventListener('click', function () {
       var d = diff(), plan = d.add.concat(d.cut).map(function (s) {
-        var to = rowsOf(s.ids).map(function (x) { return x.group_id; }).filter(function (x, i, a) { return x !== g.id && a.indexOf(x) === i; });
-        if (p.on[s.rec]) to.push(g.id);
-        return { rec: s.rec, lost: s.lost && s.ids, to: to, comment: function (rows) { var o = rows.filter(function (x) { return x.comment; })[0]; return o ? o.comment : ''; } };
+        return { rec: s.rec, lost: s.lost && s.ids, add: p.on[s.rec] ? [g.id] : [], cut: p.on[s.rec] ? [] : [g.id], comment: wordIn };   // 新しく見せるグループには、ひとことを空で送る(この画面には出ていないので、黙って渡さない)
       });
       send(p, plan, function () { return d.cut.length && !d.add.length ? d.cut.length + '軒を見せるのをやめました' : '変更を保存しました'; });
     });
@@ -384,24 +395,29 @@
     if (shops.length) { redraw(); setTimeout(function () { if (page === p) redraw(); }, 0); }
   }
 
-  /* 選んだとおりにする。plan: [{ rec, to: 見せるグループ, comment }]。やめるほうを先に送り、最後に読み直して確かめる */
+  /* 選んだとおりにする。plan: [{ rec, add: 足すグループ, cut: やめるグループ, none: 全部やめる, comment }]。やめるほうを先に送り、最後に読み直して確かめる。
+     見せる相手の全部ではなく、変えた分だけを受け取る。画面を開いている間に、別の端末でやめた共有を、戻さないため */
   function send(p, plan, done) {
     act(function () {
       function shopOf(x) { return x.lost ? { ids: x.lost } : app.shop(x.rec); }
-      var stop = plan.some(function (x) { var s = shopOf(x); return s && rowsOf(s.ids).some(function (o) { return x.to.indexOf(o.group_id) < 0; }); });   // やめる店があり、まだ消せていない
+      var stop = plan.some(function (x) { var s = shopOf(x); return s && rowsOf(s.ids).some(function (o) { return x.none || x.cut.indexOf(o.group_id) >= 0; }); });   // やめる店があり、まだ消せていない
       return Promise.resolve(flushing).then(load).then(function () {      // 相手や中身が変わっているかもしれないので、読み直してから決める
         if (page !== p) return;
         var add = [], cut = [], fresh = {}, want = [], news = false, gone = false;
+        plan.forEach(function (x) {                     // いま見せている相手に、変えた分を足し引きする
+          var s = shopOf(x), now = s ? rowsOf(s.ids).map(function (o) { return o.group_id; }) : [];
+          x.to = x.none ? [] : now.concat(x.add).filter(function (g, i, a) { return a.indexOf(g) === i && x.cut.indexOf(g) < 0; });
+        });
         plan.forEach(function (x) { var s = shopOf(x); if (s && !s.ids.length && x.to.length) fresh[x.rec] = newId(); });
         if (Object.keys(fresh).length && !app.setIds(fresh)) throw new Error('この端末に保存できませんでした。');
         plan.forEach(function (x) {
           var s = shopOf(x); if (!s) return;
-          var id = s.ids[0], rows = rowsOf(s.ids), word = x.comment(rows);
-          s.ids.forEach(forget);
+          var id = s.ids[0], rows = rowsOf(s.ids);
+          if (!x.lost || x.to.length) s.ids.forEach(forget);
           if (x.to.some(function (g) { return !rows.some(function (o) { return o.group_id === g; }); })) news = true;
           if (rows.some(function (o) { return x.to.indexOf(o.group_id) < 0; })) gone = true;
           rows.forEach(function (o) { if (x.to.indexOf(o.group_id) < 0 || o.share_id !== id) cut.push(o); });
-          if (!x.lost) x.to.forEach(function (g) { add.push(row(s.card, g, id, word)); });
+          if (!x.lost) x.to.forEach(function (g) { add.push(row(s.card, g, id, x.comment(rows, g))); });
           want.push({ ids: s.ids, to: x.to });
         });
         stop = cut.length > 0;
@@ -411,6 +427,7 @@
             var ok = want.every(function (w) { var got = rowsOf(w.ids).map(function (x) { return x.group_id; }).sort().join(); return got === w.to.slice().sort().join(); });
             if (!ok) throw new Error('まだ選んだとおりになっていません。もう一度押してください。');
             shopsAt = 0;                                  // 地図のほうも、次に開いたら読み直す
+            flush();                                     // 残しておいた「直した内容を送る予定」を片づける
             if (news) log('share');
             if (gone) log('unshare');
             if (page === p) { var m = done(); closeSheet(); if (p.kind === 'pick') openGroup(p.id, null); toast(m); }
@@ -426,13 +443,41 @@
   /* ---------- あとで伝える一覧 ----------
      { アカウント: { gone: { 番号: 1 }, dirty: { 番号: 1 } } }。gone: 記録を消した店 / dirty: 中身を直した店 */
   var QKEY = 'cafe-note-share-queue', snap = {}, flushing = null, timer = null, told = false;
-  function readQ() { try { return JSON.parse(localStorage.getItem(QKEY)) || {}; } catch (e) { return {}; } }
+  /* memQ: 端末の空きがなくて書けなかったときの一覧。アプリを開いている間だけ、メモリに持つ / failed: 前の送信が失敗した */
+  var memQ = null, failed = false;
+  function storedQ() { try { return JSON.parse(localStorage.getItem(QKEY)) || {}; } catch (e) { return {}; } }
+  function readQ() {                                    // 端末にある分(もう1つのタブが足した分も)と、メモリにある分を合わせる
+    var q = storedQ();
+    if (memQ) Object.keys(memQ).forEach(function (w) { var m = q[w] = q[w] || { gone: {}, dirty: {} }; Object.assign(m.gone, memQ[w].gone); Object.assign(m.dirty, memQ[w].dirty); });
+    return q;
+  }
+  function writeQ(q) { try { if (Object.keys(q).length) localStorage.setItem(QKEY, JSON.stringify(q)); else localStorage.removeItem(QKEY); return true; } catch (e) { return false; } }
   function editQ(who, fn) {
     var q = readQ(), m = q[who] || { gone: {}, dirty: {} }; fn(m);
     if (Object.keys(m.gone).length || Object.keys(m.dirty).length) q[who] = m; else delete q[who];
-    try { if (Object.keys(q).length) localStorage.setItem(QKEY, JSON.stringify(q)); else localStorage.removeItem(QKEY); } catch (e) { /* 何もしない */ }
+    if (writeQ(q)) { memQ = null; return; }
+    /* 書けなくても、済んだ分だけは端末から外す(外すだけなら、必ず小さくなるので書ける)。
+       残すと、見せ直した店を、次に開いたとき「消した店」として消してしまう */
+    var left = storedQ();
+    Object.keys(left).forEach(function (w) {
+      ['gone', 'dirty'].forEach(function (k) { Object.keys(left[w][k]).forEach(function (id) { if (!q[w] || !q[w][k][id]) delete left[w][k][id]; }); });
+      if (!Object.keys(left[w].gone).length && !Object.keys(left[w].dirty).length) delete left[w];
+    });
+    writeQ(left);
+    /* メモリに持つのは、端末に書けなかった分だけ。全部を写すと、もう1つのタブで済んだ分まで、あとで送ってしまう */
+    Object.keys(q).forEach(function (w) { ['gone', 'dirty'].forEach(function (k) { Object.keys(q[w][k]).forEach(function (id) { if (left[w] && left[w][k][id]) delete q[w][k][id]; }); }); });
+    memQ = q;
   }
-  function forget(id) { editQ(uid, function (m) { delete m.gone[id]; delete m.dirty[id]; }); }   // これから、選んだとおりに送り直すため
+  function waiting(who) { var q = who && readQ()[who]; return q ? { gone: Object.keys(q.gone), dirty: Object.keys(q.dirty).filter(function (id) { return snap[id]; }) } : { gone: [], dirty: [] }; }
+  /* 同期の欄に出す説明。友達にまだ前の内容が見えている間は、「同期済み」の代わりにこれを出す */
+  function pending() {
+    var w = waiting(me()); if (!(failed || memQ) || !(w.gone.length + w.dirty.length)) return '';
+    return (w.gone.length ? '消した店が' + w.gone.length + '軒、グループの友達にはまだ見えています。' : '') +
+      (w.dirty.length ? '直した店が' + w.dirty.length + '軒、グループの友達には、まだ前の内容で見えています。' : '') +
+      (memQ ? 'この端末の空きがないので、届くまでアプリを閉じないでください。' : 'つながったときに、自動で送り直します。');
+  }
+  /* 店を選び直したとき。「消す予定」は取り消すが、「直した内容を送る予定」は残す(このあとの送信に失敗しても、送り直せるように) */
+  function forget(id) { editQ(uid, function (m) { if (m.gone[id]) { delete m.gone[id]; m.dirty[id] = 1; } }); }
   function takeSnap() { var o = {}; if (app.hasIds()) app.shops().forEach(function (s) { s.ids.forEach(function (id) { if (!o[id]) o[id] = JSON.stringify(s.card); }); }); return o; }
   /* 記録を保存したあとに呼ぶ。byUser が false(同期で届いた変更)のときは、消えた店だけ一覧に入れない(消した端末のほうが伝える)。
      中身の変更は、2台の記録がそろって初めて平均の星が決まることがあるので、届いた側からも伝える */
@@ -446,27 +491,91 @@
     told = false; clearTimeout(timer); timer = setTimeout(flush, 1000);
   }
   function flush() {
-    var who = me(), q = who && readQ()[who]; if (!q || flushing) return flushing || Promise.resolve();
-    var gone = Object.keys(q.gone), dirty = Object.keys(q.dirty).filter(function (id) { return snap[id]; }), left = gone.length;
-    if (!gone.length && !dirty.length) return Promise.resolve();
+    var who = me(); if (!who || flushing) return flushing || Promise.resolve();
+    if (memQ) editQ(who, function () {});               // 空きができていれば、ここで端末に書ける
+    var w = waiting(who), gone = w.gone, dirty = w.dirty;
+    if (!gone.length && !dirty.length) { failed = false; return Promise.resolve(); }
     flushing = each(gone, function (id) {
-      return Sync.api('DELETE', 'cafe_shared_shops?user_id=eq.' + who + '&share_id=eq.' + id).then(function () { left--; editQ(who, function (m) { delete m.gone[id]; }); });
+      return Sync.api('DELETE', 'cafe_shared_shops?user_id=eq.' + who + '&share_id=eq.' + id).then(function () { editQ(who, function (m) { delete m.gone[id]; }); });
     }).then(function () {
       return each(dirty, function (id) {
         var was = snap[id]; if (!was) return null;
         var c = JSON.parse(was); c.updated_at = new Date().toISOString();
         return Sync.api('PATCH', 'cafe_shared_shops?user_id=eq.' + who + '&share_id=eq.' + id, c).then(function () { if (snap[id] === was) editQ(who, function (m) { delete m.dirty[id]; }); });
       });
-    }).then(function () { flushing = null; readAt = 0; if (data && data.groups.length) show(); }, function (e) {
-      flushing = null;
-      if (left && !told && !ignorable(e) && e.status !== 404) { told = true; toast('消した店が、グループにはまだ見えています。つながったときに消します'); }
+    }).then(function () {
+      flushing = null; readAt = 0;
+      var rest = waiting(who); failed = rest.gone.length + rest.dirty.length > 0;   // 送っている間に、また直した店がある
+      if (failed) { clearTimeout(timer); timer = setTimeout(flush, 1000); }
+      Sync.redraw(); if (data && data.groups.length) show();
+    }, function (e) {
+      flushing = null; if (ignorable(e) || e.status === 404) return;
+      failed = true; Sync.redraw(); drawDetail();
+      if (!told && pending()) { told = true; toast(waiting(who).gone.length ? '消した店が、グループの友達にはまだ見えています' : '直した内容は、グループの友達にまだ届いていません'); }
     });
     return flushing;
+  }
+
+  /* ---------- 見せている店と、自分の記録の照合 ----------
+     送る予定が失われると(空きがないまま終了した、など)、友達には前の内容が見え続ける。そこで、起動のあと1回だけ見比べる。
+     呼ばれるのは、同期が成功したときだけ。同期できていない端末では、まだ届いていない記録を「消した」と間違えるため */
+  var checked = null, checking = false, lost = {};      // checked: 見比べ終わったアカウント / lost: 記録が見つからなかった店の番号
+  function synced() {
+    var who = me(); if (!who || !app || checking || checked === who) return;
+    checking = true;
+    Promise.resolve(flushing).then(load).then(function () {
+      if (who !== uid || who !== me() || !data) return;
+      snap = takeSnap(); lost = {};
+      var q = waiting(who), late = {};
+      data.mine.forEach(function (x) {
+        if (q.gone.indexOf(x.share_id) >= 0) return;    // これから消す店
+        if (!snap[x.share_id]) lost[x.share_id] = 1;
+        else if (differs(x, JSON.parse(snap[x.share_id]))) late[x.share_id] = 1;
+      });
+      checked = who; drawBox();
+      var n = lostShops().length; if (n) toast('記録が見つからない店が' + n + '軒、友達に見えています。統計の画面で確かめられます');
+      if (Object.keys(late).length) { editQ(who, function (m) { Object.assign(m.dirty, late); }); return flush(); }
+    }).catch(function () { /* 次に同期できたとき、もう一度見比べる */ }).then(function () { checking = false; });
+  }
+  function reread() { if (app) snap = takeSnap(); }     // もう1つのタブで保存された記録を読み直したとき
+  function differs(x, c) {                              // 店名・位置・星。数字は、サーバーで丸まる分の差を見ない
+    function far(a, b, d) { return a == null || b == null ? (a == null) !== (b == null) : Math.abs(a - b) > d; }
+    return x.name !== c.name || far(x.lat, c.lat, 1e-6) || far(x.lng, c.lng, 1e-6) || far(x.rating, c.rating, 0.05);
+  }
+  /* 記録が見つからない店を、1軒ずつにまとめる。あとから記録が届いた店は外す */
+  function lostShops() {
+    var by = {}; if (!data || checked !== uid) return [];
+    data.mine.forEach(function (x) { if (lost[x.share_id] && !snap[x.share_id]) (by[x.share_id] = by[x.share_id] || { id: x.share_id, name: x.name, area: x.area, to: [] }).to.push((groupOf(x.group_id) || {}).name || ''); });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+  function drawLost() {
+    var p = page, list = lostShops(), on = {};
+    var go = mk('button', '', { 'class': 'btn primary block', type: 'button', style: 'margin-top:12px' });
+    function redraw() { var n = Object.keys(on).filter(function (k) { return on[k]; }).length; go.textContent = n ? n + '軒の共有をやめる' : '共有をやめる店を選んでください'; go.disabled = !n; }
+    go.addEventListener('click', function () {
+      act(function () {
+        return load().then(function () {
+          if (page !== p) return;
+          var still = lostShops().map(function (s) { return s.id; }), ids = Object.keys(on).filter(function (k) { return on[k] && still.indexOf(k) >= 0; });   // 画面を開いている間に記録が届いた店は、やめない
+          return each(ids, function (id) { return Sync.api('DELETE', 'cafe_shared_shops?user_id=eq.' + uid + '&share_id=eq.' + id); }).then(load).then(function () {
+            if (rowsOf(ids).length) throw new Error('まだ消えていません。友達には見えたままです。もう一度押してください。');
+            shopsAt = 0; if (ids.length) log('unshare');
+            if (page === p) { closeSheet(); toast(ids.length ? ids.length + '軒の共有をやめました' : '記録が見つかったので、共有はそのままです'); }
+          });
+        });
+      });
+    });
+    var kids = [mk('p', '友達に見えているのに、この端末に記録がない店です。消した店なら、選んで共有をやめられます。', { style: 'margin:20px 0 8px' }),
+      mk('p', '別の端末で書いて、まだ同期していない店かもしれません。その場合は選ばずに、その端末で同期してください。', { 'class': 'sm', style: 'margin:0 0 8px' })];
+    list.forEach(function (s) { kids.push(check(s.name, [s.area, s.to.map(function (n) { return '「' + n + '」'; }).join('') + 'に見せています'].filter(Boolean).join(' ・ '), false, function (v) { on[s.id] = v; redraw(); })); });
+    kids.push(mk('p', '', { id: 'gMsg', role: 'alert', style: 'margin:12px 0 0;color:' + RED }), go);
+    frame('記録が見つからない店', kids); redraw();
   }
 
   window.Groups = {
     init: function (o) {
       box = o.box; sheet = o.sheet; toast = o.toast; app = o.app; onFriends = o.onFriends || onFriends; box.hidden = true; snap = takeSnap();
+      failed = true;                   // 前に送れなかった分が残っていれば、送り終わるまで知らせる
       var seen = me();
       Sync.onChange(function () {                       // ログイン・ログアウトしたら、前の人のグループを画面に残さない
         var now = me(); if (now === seen) return; seen = now;
@@ -479,6 +588,6 @@
       setInterval(function () { if (document.visibilityState === 'visible') flush(); }, 60000);
       setTimeout(flush, 3000);          // 前に送れなかった分。先に同期が済むように、少し待つ
     },
-    show: show, friends: friends, loadFriends: loadFriends, saved: saved, mountDetail: mountDetail
+    show: show, friends: friends, loadFriends: loadFriends, saved: saved, mountDetail: mountDetail, pending: pending, retry: flush, synced: synced, reread: reread
   };
 })();
